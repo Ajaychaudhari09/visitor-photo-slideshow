@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
 </head>
 <body class="{% block body_class %}{% endblock %}">
+  <div id="scroll-bar" class="scroll-bar" aria-hidden="true"></div>
   <header class="site-header">
     <div class="site-header-inner">
       <a class="site-brand" href="{{ url_for('main.visitor_page') }}">
@@ -25,6 +26,18 @@
   {% block content %}{% endblock %}
   <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
   <script src="{{ url_for('static', filename='js/scene3d.js') }}"></script>
+  <script>
+    const sb = document.getElementById("scroll-bar");
+    window.addEventListener("scroll", () => {
+      if (!sb) return;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      sb.style.width = max > 0 ? `${(window.scrollY / max) * 100}%` : "0%";
+    }, { passive: true });
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) e.target.classList.add("in-view"); }), { threshold: 0.08 });
+      document.querySelectorAll(".feature-card, .panel").forEach((el) => { el.classList.add("reveal"); io.observe(el); });
+    }
+  </script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

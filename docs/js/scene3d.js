@@ -161,7 +161,7 @@
     lampLight.castShadow = true;
     scene.add(lampLight);
 
-    const cobaltBackLight = new THREE.PointLight(0xc2410c, 2.2, 5, 1.7);
+    const cobaltBackLight = new THREE.PointLight(0x2563eb, 3.2, 5.5, 1.6);
     cobaltBackLight.position.set(0, 1.58, -0.45);
     scene.add(cobaltBackLight);
 
@@ -308,26 +308,26 @@
     const pointerNDC = new THREE.Vector2();
 
     function applyLights() {
-      scene.background.setHex(isDaylight ? 0x2b2e35 : 0x15161a);
-      scene.fog.color.setHex(isDaylight ? 0x2b2e35 : 0x15161a);
+      scene.background.setHex(isDaylight ? 0x162033 : 0x07090e);
+      scene.fog.color.setHex(isDaylight ? 0x162033 : 0x07090e);
       hemi.intensity = isDaylight ? 1.25 : 0.62;
       spot.intensity = isDaylight ? 40 : 26;
-      cobaltBackLight.intensity = isDaylight ? 1.8 : 2.8;
+      cobaltBackLight.intensity = isDaylight ? 2.2 : 3.4;
       lampLight.intensity = lampOn ? 6.2 : 0;
       lampShadeMat.emissiveIntensity = lampOn ? 0.85 : 0.05;
     }
 
     function drawIdle(urlText) {
-      ctx.fillStyle = "#1c1917";
+      ctx.fillStyle = "#07090e";
       ctx.fillRect(0, 0, 1280, 720);
-      ctx.strokeStyle = "#c2410c";
+      ctx.strokeStyle = "#2563eb";
       ctx.lineWidth = 6;
       ctx.strokeRect(48, 48, 1184, 624);
-      ctx.fillStyle = "#faf7f2";
-      ctx.font = "600 52px Georgia, serif";
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "600 52px sans-serif";
       ctx.textAlign = "center";
       ctx.fillText("LumenWall · Home Smart TV", 640, 330);
-      ctx.fillStyle = "#d6cfc5";
+      ctx.fillStyle = "#94a3b8";
       ctx.font = "400 24px sans-serif";
       ctx.fillText(urlText ? `Open ${urlText} to add photos` : "Waiting for the first photo…", 640, 390);
       tex.needsUpdate = true;
@@ -335,7 +335,7 @@
 
     function drawSlide(imgEl, caption) {
       if (!imgEl || !imgEl.naturalWidth) return;
-      ctx.fillStyle = "#141210";
+      ctx.fillStyle = "#05070b";
       ctx.fillRect(0, 0, 1280, 720);
       const pad = 24;
       const scale = Math.min((1280 - pad * 2) / imgEl.naturalWidth, (720 - pad * 2) / imgEl.naturalHeight);
@@ -343,12 +343,12 @@
       const dh = imgEl.naturalHeight * scale;
       ctx.drawImage(imgEl, (1280 - dw) / 2, (720 - dh) / 2, dw, dh);
       if (caption) {
-        ctx.fillStyle = "rgba(28,25,23,0.85)";
+        ctx.fillStyle = "rgba(7,9,14,0.85)";
         ctx.fillRect(pad + 12, 720 - pad - 54, Math.min(460, 48 + caption.length * 14), 42);
-        ctx.fillStyle = "#c2410c";
+        ctx.fillStyle = "#38bdf8";
         ctx.fillRect(pad + 12, 720 - pad - 54, 6, 42);
-        ctx.fillStyle = "#faf7f2";
-        ctx.font = "400 22px Georgia, serif";
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "600 22px sans-serif";
         ctx.textAlign = "left";
         ctx.fillText(caption, pad + 30, 720 - pad - 25);
       }
