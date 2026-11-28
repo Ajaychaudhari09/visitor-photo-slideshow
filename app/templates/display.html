@@ -4,6 +4,7 @@
 {% block content %}
 <main class="stage" id="stage">
   <div class="stage-mat">
+    <div id="tv3d-host" class="tv3d-host hidden" aria-hidden="true"></div>
     <img id="slide" class="slide" alt="" hidden>
     <div id="empty" class="empty" hidden>
       <p class="empty-title">The wall is waiting for its first photo.</p>
@@ -15,6 +16,7 @@
   <div class="display-hud">
     <p id="caption" class="caption" aria-live="polite"></p>
     <div class="display-controls" role="toolbar" aria-label="Slideshow controls">
+      <button id="mode3d-btn" class="btn small" type="button">3D Room</button>
       <button id="prev-btn" class="btn small" type="button" title="Previous photo">Prev</button>
       <button id="pause-btn" class="btn small" type="button" title="Pause or resume (Space)">Pause</button>
       <button id="next-btn" class="btn small" type="button" title="Next photo">Next</button>

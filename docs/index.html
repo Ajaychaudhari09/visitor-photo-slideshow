@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body class="visitor">
+  <div id="ambient-3d" class="ambient-3d" aria-hidden="true"></div>
   <header class="site-header">
     <div class="site-header-inner">
       <a class="site-brand" href="index.html">
@@ -75,6 +76,11 @@
     <p id="loading" class="hint">Loading…</p>
   </main>
 
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+  <script src="js/scene3d.js"></script>
+  <script>
+    if (window.PhotoWall3D) window.PhotoWall3D.initAmbientScrollScene(document.getElementById("ambient-3d"));
+  </script>
   <script src="js/visitor.js" defer></script>
 </body>
 </html>

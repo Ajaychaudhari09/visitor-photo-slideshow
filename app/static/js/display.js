@@ -15,6 +15,8 @@
     nextBtn: $("next-btn"),
     zoomInBtn: $("zoom-in-btn"),
     zoomOutBtn: $("zoom-out-btn"),
+    tv3dHost: $("tv3d-host"),
+    mode3dBtn: $("mode3d-btn"),
   };
 
   let slideSeconds = 8;
@@ -30,6 +32,17 @@
   let loadToken = 0;            // guards against a slow image overwriting a newer choice
   let paused = false;
   let zoomScale = 1;
+  let tv3d = null;
+  let use3d = false;
+
+  if (el.tv3dHost && typeof window !== "undefined" && window.PhotoWall3D) {
+    tv3d = window.PhotoWall3D.initDisplayTvScene(el.tv3dHost);
+    if (tv3d) {
+      use3d = true;
+      el.tv3dHost.classList.remove("hidden");
+      if (el.mode3dBtn) el.mode3dBtn.textContent = "2D Frame";
+    }
+  }
 
   function clearTimer() {
     if (timer) {
@@ -52,7 +65,8 @@
     el.caption.textContent = "";
     el.progress.classList.remove("run");
     el.publicUrl.textContent = publicUrlText;
-    el.empty.hidden = false;
+    el.empty.hidden = use3d;
+    if (tv3d && use3d) tv3d.drawIdle(publicUrlText);
     timer = setTimeout(showNext, POLL_MS);
   }
 
@@ -71,6 +85,7 @@
       el.slide.alt = photo.visitor_name ? `Photo from ${photo.visitor_name}` : "Photo from the wall";
       el.slide.classList.remove("is-fading");
       el.caption.textContent = photo.visitor_name || "";
+      if (tv3d) tv3d.drawSlide(loader, photo.visitor_name || "");
       startProgress(slideSeconds);
       if (!paused) {
         timer = setTimeout(showNext, slideSeconds * 1000);
@@ -108,10 +123,25 @@
   }
 
   function adjustZoom(delta) {
+    if (tv3d && use3d) {
+      tv3d.zoomBy(delta > 0 ? -5 : 5);
+      return;
+    }
     zoomScale = Math.max(0.85, Math.min(1.6, zoomScale + delta));
     if (el.slide && el.slide.style) {
       el.slide.style.transform = `scale(${zoomScale.toFixed(2)})`;
     }
+  }
+
+  if (el.mode3dBtn) {
+    el.mode3dBtn.addEventListener("click", () => {
+      if (!tv3d) return;
+      use3d = !use3d;
+      tv3d.setEnabled(use3d);
+      if (el.tv3dHost) el.tv3dHost.classList.toggle("hidden", !use3d);
+      el.mode3dBtn.textContent = use3d ? "2D Frame" : "3D Room";
+      if (!currentId && el.empty) el.empty.hidden = use3d;
+    });
   }
 
   if (el.prevBtn) el.prevBtn.addEventListener("click", showPrev);

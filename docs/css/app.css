@@ -103,6 +103,30 @@ input[type="text"], input[type="password"] {
 .thumb { width: 72px; height: 72px; object-fit: cover; display: block; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
+/* Ambient scroll-reactive 3D layer on visitor & admin pages */
+.ambient-3d {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.55;
+}
+body.visitor .site-header,
+body.visitor .page {
+  position: relative;
+  z-index: 1;
+}
+.tv3d-host {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+.tv3d-host canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
 /* Shared Site Header across Upload, Display, and Moderation */
 .site-header {
   border-bottom: 1px solid var(--rule);

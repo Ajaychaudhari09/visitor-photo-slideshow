@@ -15,6 +15,8 @@
     nextBtn: $("next-btn"),
     zoomInBtn: $("zoom-in-btn"),
     zoomOutBtn: $("zoom-out-btn"),
+    tv3dHost: $("tv3d-host"),
+    mode3dBtn: $("mode3d-btn"),
   };
 
   let photos = [];
@@ -22,6 +24,17 @@
   let timer = null;
   let paused = false;
   let zoomScale = 1;
+  let tv3d = null;
+  let use3d = false;
+
+  if (el.tv3dHost && window.PhotoWall3D) {
+    tv3d = window.PhotoWall3D.initDisplayTvScene(el.tv3dHost);
+    if (tv3d) {
+      use3d = true;
+      el.tv3dHost.classList.remove("hidden");
+      if (el.mode3dBtn) el.mode3dBtn.textContent = "2D Frame";
+    }
+  }
 
   function openDb() {
     return new Promise((resolve, reject) => {
@@ -59,12 +72,14 @@
       el.caption.textContent = "";
       el.progress.classList.remove("run");
       el.publicUrl.textContent = new URL("index.html", window.location.href).href;
-      el.empty.hidden = false;
+      el.empty.hidden = use3d;
+      if (tv3d && use3d) tv3d.drawIdle(el.publicUrl.textContent);
       return;
     }
     el.empty.hidden = true;
     el.slide.hidden = false;
     const p = photos[idx % photos.length];
+    el.slide.onload = () => { if (tv3d) tv3d.drawSlide(el.slide, p.visitor_name || ""); };
     el.slide.src = p.url;
     el.slide.alt = p.visitor_name ? `Photo from ${p.visitor_name}` : "Photo from the wall";
     el.caption.textContent = p.visitor_name || "";
@@ -96,8 +111,20 @@
   }
 
   function adjustZoom(delta) {
+    if (tv3d && use3d) { tv3d.zoomBy(delta > 0 ? -5 : 5); return; }
     zoomScale = Math.max(0.85, Math.min(1.6, zoomScale + delta));
     el.slide.style.transform = `scale(${zoomScale.toFixed(2)})`;
+  }
+
+  if (el.mode3dBtn) {
+    el.mode3dBtn.addEventListener("click", () => {
+      if (!tv3d) return;
+      use3d = !use3d;
+      tv3d.setEnabled(use3d);
+      el.tv3dHost.classList.toggle("hidden", !use3d);
+      el.mode3dBtn.textContent = use3d ? "2D Frame" : "3D Room";
+      if (!photos.length) el.empty.hidden = use3d;
+    });
   }
 
   if (el.prevBtn) el.prevBtn.addEventListener("click", showPrev);
