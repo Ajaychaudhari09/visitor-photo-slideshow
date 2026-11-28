@@ -20,6 +20,7 @@ const zoomInBtn = document.getElementById("zoomInBtn");
 const zoomOutBtn = document.getElementById("zoomOutBtn");
 const pauseBtn = document.getElementById("pauseBtn");
 const nextBtn = document.getElementById("nextBtn");
+const lightToggleBtn = document.getElementById("lightToggleBtn");
 
 function updateQrCode(url) {
   if (!qrBox || typeof window.renderQRSvg !== "function") return;
@@ -109,6 +110,14 @@ if (zoomInBtn) zoomInBtn.addEventListener("click", () => zoomDisplay(-1));
 if (zoomOutBtn) zoomOutBtn.addEventListener("click", () => zoomDisplay(1));
 if (pauseBtn) pauseBtn.addEventListener("click", togglePause);
 if (nextBtn) nextBtn.addEventListener("click", triggerNextSlide);
+if (lightToggleBtn) {
+  lightToggleBtn.addEventListener("click", () => {
+    if (!is3dMode || !window.TV3DScene) return;
+    const daylight = window.TV3DScene.toggleLighting();
+    lightToggleBtn.textContent = daylight ? "Daylight" : "Evening";
+    lightToggleBtn.classList.toggle("active", daylight);
+  });
+}
 
 function handleDisplayKeydown(e) {
   if (e.code === "Space") {
