@@ -92,7 +92,8 @@
   document.addEventListener("DOMContentLoaded", () => {
     const host = document.getElementById("hero-3d-host");
     if (host && window.PhotoWall3D) {
-      window.PhotoWall3D.initDisplayTvScene(host);
+      const tv = window.PhotoWall3D.initDisplayTvScene(host);
+      if (tv) tv.setCamera("house");
     }
   });
 </script>

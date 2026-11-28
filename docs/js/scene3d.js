@@ -3,6 +3,7 @@
   "use strict";
 
   const PRESETS = {
+    house:  { pos: [5.4, 3.0, 8.2],    target: [0, 1.45, 0.8],  fov: 46 },
     room:   { pos: [2.8, 1.9, 4.5],    target: [0, 1.35, 0.2],  fov: 46 },
     front:  { pos: [0, 1.56, 3.8],     target: [0, 1.54, -0.2], fov: 42 },
     sofa:   { pos: [-0.55, 1.52, 2.7], target: [0, 1.54, -0.2], fov: 44 },
@@ -290,6 +291,52 @@
       leaf.position.set(2.35 + lx, ly, 0.05 + lz);
       scene.add(leaf);
     });
+
+    // Full House Exterior Shell (Front Entry Porch, Glass Facade, Pitched Roof, Lawn & Pathway)
+    const lawn = new THREE.Mesh(
+      new THREE.PlaneGeometry(24, 24),
+      new THREE.MeshStandardMaterial({ color: 0x0f1b16, roughness: 0.95 })
+    );
+    lawn.rotation.x = -Math.PI / 2;
+    lawn.position.set(0, -0.02, 2.5);
+    scene.add(lawn);
+
+    const pathway = new THREE.Mesh(
+      new THREE.BoxGeometry(1.7, 0.03, 5.2),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 })
+    );
+    pathway.position.set(0, 0.0, 6.8);
+    scene.add(pathway);
+
+    const roofMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.65, metalness: 0.25 });
+    const roofLeft = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.18, 6.4), roofMat);
+    roofLeft.rotation.z = 0.34;
+    roofLeft.position.set(-2.35, 4.9, 1.7);
+    scene.add(roofLeft);
+
+    const roofRight = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.18, 6.4), roofMat);
+    roofRight.rotation.z = -0.34;
+    roofRight.position.set(2.35, 4.9, 1.7);
+    scene.add(roofRight);
+
+    const glassMat = new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.16,
+      roughness: 0.1,
+      metalness: 0.4,
+    });
+    const frontGlassLeft = new THREE.Mesh(new THREE.BoxGeometry(3.2, 3.8, 0.06), glassMat);
+    frontGlassLeft.position.set(-2.9, 1.9, 4.45);
+    scene.add(frontGlassLeft);
+
+    const frontGlassRight = new THREE.Mesh(new THREE.BoxGeometry(3.2, 3.8, 0.06), glassMat);
+    frontGlassRight.position.set(2.9, 1.9, 4.45);
+    scene.add(frontGlassRight);
+
+    const porchLight = new THREE.PointLight(0x38bdf8, 2.8, 7);
+    porchLight.position.set(0, 3.3, 4.8);
+    scene.add(porchLight);
 
     let cutProgress = 1;
     let isDaylight = false;
