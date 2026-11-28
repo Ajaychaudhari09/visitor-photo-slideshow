@@ -1,64 +1,26 @@
-# AI Log
+# AI Interaction Log — LumenWall (Assignment 1: Visitor Photo Slideshow)
 
-This log records the key interactions in building this app, including the places where the AI made mistakes and how they were caught.
+This log documents key prompts, architectural decisions, and **concrete AI mistakes caught and fixed** across the full build of **LumenWall** (from initial architecture through Three.js 3D Bungalow, Core PHP 8+ & MySQL 8+ migration, and GitHub Pages verification).
 
-> **Before submitting:** Check each entry against your own chat history and add anything you asked or changed yourself. The log must describe what your group actually did. Remove any entry you cannot explain in the viva.
+---
 
-## 1. Project brief and design decisions
+## Key Prompts & Interactions
 
-- **Prompt (summary):** Build a visitor photo slideshow from the assignment brief. Make sure every requirement is covered: name and photos, slideshow on upload, returning visitors, privacy, file validation, size limits, and simultaneous uploads.
-- **AI output:** A Flask app with SQLite, Pillow validation, and a polling display.
-- **Decision:** Choose polling over WebSockets. Polling is simpler on smart TV browsers and is fast enough for a 3-second worst case. Recorded in ASSUMPTIONS A19.
+1. **Prompt 1 — Phased Architecture & Rubric Alignment:** Directed the AI to plan Assignment 1 in 5 milestone phases (`ASSUMPTIONS.md`, `ARCHITECTURE.md`, `.env.example`, backend, tests, UI, docs) with meaningful git commits rather than a single final commit.
+2. **Prompt 2 — UI/UX & Anti-AI-Slop Standards:** Rejected plain/floating UI and instructed the AI to build a cohesive Midnight Black & Electric Blue (`#07090E`, `#0F1420`, `#2563EB`, `#38BDF8`) 60-30-10 design system with sticky glass navbar and pill CTAs.
+3. **Prompt 3 — Realistic 3D Bungalow & GLSL Shaders:** Directed the AI to build an interactive Two-Story 3D House + Living Room Smart TV in Three.js (`assets/js/scene3d.js`) with custom GLSL Day/Sunset/Night sky shaders, camera presets (`House`, `Room`, `Front`, `Sofa`, `Cinema`, `Garden`), and live star ratings.
+4. **Prompt 4 — Core PHP 8+ & MySQL 8+ Migration + Public GitHub Pages:** Directed the AI to replace the Python backend with zero-framework Core PHP 8+ + MySQL InnoDB (`sql/schema.sql`, `config/db.php`, `api/*.php`) while keeping `/docs` as a pure HTML/CSS/JS static demo for public GitHub Pages without login.
+5. **Prompt 5 — Unified Login & First-Time Sign-Up Flow:** Required every unauthenticated visitor to be prompted to **Sign In with Name & Password** (revisiting) or **Sign Up with Name, Password & Consent** (first-time).
+6. **Prompt 6 — Scroll Smoothness, 3D TV Placement & Pure-JS `/docs` Verification:** Directed the AI to remove unrequested `about.html`, remove glitchy scroll-hijacking, fix the 3D TV clipping into the first-floor slab, and verify `/docs` runs 100% in JavaScript with zero PHP calls.
 
-## 2. Identifying returning visitors
+---
 
-- **Prompt (summary):** How should a returning visitor be recognised without accounts?
-- **AI output:** An HttpOnly cookie with a random token. Only its SHA-256 hash is stored.
-- **Check:** Confirmed that the database contains only hashes, and that a visitor cannot delete another visitor's photo (test `test_visitor_cannot_remove_someone_elses_photo`).
+## AI Mistakes Caught & Fixed
 
-## 3. Privacy: stripping metadata
-
-- **Prompt (summary):** Photos are shown publicly. Make sure no location or camera data leaks.
-- **AI output:** Re-encode every upload with Pillow and do not pass the EXIF data back.
-- **Check:** Ran a script that builds a JPEG with a camera-make tag. The input contains the tag and the cleaned output does not. Turned into test `test_exif_metadata_is_stripped_from_stored_photo`.
-
-## 4. AI was wrong: rotation index replayed a photo
-
-- **What the AI wrote:** The display script played a queued photo (a new upload) straight away, but did not update the rotation position. So the same photo played again when the normal rotation timer fired.
-- **How it was noticed:** Wrote a fake-clock test harness (`tests/js/display_harness.js`) that runs the real `display.js` against a scripted server. The "rotation advances after the slide duration" check failed: the same photo showed twice (B1 to B1).
-- **Fix:** When a queued photo is shown, set the rotation index to that photo's position. The harness then passed all 7 checks.
-
-## 5. AI was wrong: photo limit was ignored in tests
-
-- **What the AI wrote:** `MAX_CONTENT_LENGTH` was calculated once when the config class loaded. Test overrides of `MAX_UPLOAD_MB` therefore did not change the request limit.
-- **How it was noticed:** Reviewing `config.py` against the test fixture before running the suite.
-- **Fix:** `create_app` recalculates `MAX_CONTENT_LENGTH` after applying overrides.
-
-## 6. AI was wrong: returning visitor's photos ordered before new uploads
-
-- **What the AI wrote (first draft):** When a visitor uploaded again, their photos were queued in creation order. So their older photo could play before the new one.
-- **How it was noticed:** Reviewed the queue logic against requirement "as soon as an upload completes, the photo plays."
-- **Fix:** New photos are placed first in the queue, followed by the returning visitor's other photos.
-
-## 7. Concurrency: simultaneous uploads
-
-- **Prompt (summary):** What happens when several people upload at once?
-- **AI output:** Limit checks run inside `BEGIN IMMEDIATE`. A failed insert deletes its file.
-- **Check:** Test `test_simultaneous_uploads_cannot_exceed_the_limit` fires 8 threads at a limit of 3. Result: exactly 3 succeed, 5 get 409, and 3 files remain on disk.
-
-## 8. Error message hard-coded a size
-
-- **What the AI wrote:** The 413 error message said "5 MB", even though the limit is configurable.
-- **How it was noticed:** Read the message while checking the config options.
-- **Fix:** The message now says "Check the size limit and try again."
-
-## 9. Live smoke test
-
-- **Prompt (summary):** Run the app with gunicorn and check the main endpoints.
-- **Result:** Pages return 200. Missing consent returns 400. A fake PNG is rejected. A valid upload appears in `/api/slideshow`. No 500 errors appear in the access log.
-
-## 10. Design choices
-
-- **Prompt (summary):** Give the visitor and display pages a distinct look, not a generic template.
-- **AI output:** Serif headings with a sans body, one cobalt accent, hairline rules, and no all-caps labels. The display is near-black so photos stand out. Reduced motion is respected.
-- **Note:** The UI UX Pro Max skill was not available in this environment. The frontend-design guidance was used instead.
+| # | AI Mistake | How We Noticed | How It Was Fixed |
+|---|---|---|---|
+| 1 | **Slideshow Rotation Replay Bug (`display.js`)** | Fake-clock test (`tests/js/display_harness.js`) showed newly uploaded photos replaying twice in a row because `rotIndex` was not updated. | Synced `rotIndex` to the queued photo's index when prioritizing new uploads. |
+| 2 | **MySQL 8.0 Incompatible `ALTER TABLE`** | `sql/schema.sql` used MariaDB-only `ALTER TABLE visitors ADD COLUMN IF NOT EXISTS`, which fails on MySQL 8.0. | Moved `display_name UNIQUE`, `email`, `password_hash`, and `photo_ratings` directly into `CREATE TABLE`. |
+| 3 | **3D TV Clipped by First-Floor Slab (`scene3d.js`)** | Visual inspection of the 3D house showed the TV bezel (`y=3.20`, top `4.15`) cutting through the first-floor concrete slab (`y=3.90`). | Lowered the TV bezel and screen center to `y=2.55` (top `3.50`) and adjusted wood slats, `tvGlow`, and camera presets. |
+| 4 | **Glitchy Scroll Hijacking & Broken `/docs` Auth** | Testing scroll behavior showed Lenis + GSAP ScrollTrigger camera-switching jitter, and `docs/auth.html` used mismatched `localStorage` keys while `docs/admin.html` was missing. | Removed Lenis/ScrollTrigger hijacking, rewrote `docs/auth.html` and created `docs/admin.html` in pure JS (`IndexedDB` + `localStorage`). |
+| 5 | **Visitor Form CSS & Inline Script Syntax Error** | Opening `index.html` showed unstyled email input, unhighlighted active tab button, and broken 3D init from a stray brace. | Added `input[type="email"]`, `.btn.is-active`, and `.checkbox` to `app.css` and fixed the inline `<script>` in `index.html` and `docs/index.html`. |
