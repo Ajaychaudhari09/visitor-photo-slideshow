@@ -63,28 +63,32 @@ async def _slideshow_loop() -> None:
         await scheduler.advance_tick()
 
 
-@asynccontextmanager
-async def lifespan(_: FastAPI):
-    init_db(settings.database_path)
-    settings.upload_dir.mkdir(parents=True, exist_ok=True)
-    await scheduler.bootstrap_from_db(_load_initial_slides())
-    ticker = asyncio.create_task(_slideshow_loop())
-    try:
-        yield
-    finally:
-        ticker.cancel()
-        try:
-            await ticker
-        except asyncio.CancelledError:
-            pass
-
-
 app = FastAPI(
     title="Visitor Photo Slideshow",
     description="Real-time Smart TV visitor photo slideshow with returning-visitor recognition and privacy-first uploads.",
     version="1.0.0",
-    lifespan=lifespan,
 )
+
+_ticker_task: Optional[asyncio.Task] = None
+
+
+@app.on_event("startup")
+async def on_startup() -> None:
+    global _ticker_task
+    init_db(settings.database_path)
+    settings.upload_dir.mkdir(parents=True, exist_ok=True)
+    await scheduler.bootstrap_from_db(_load_initial_slides())
+    _ticker_task = asyncio.create_task(_slideshow_loop())
+
+
+@app.on_event("shutdown")
+async def on_shutdown() -> None:
+    if _ticker_task is not None:
+        _ticker_task.cancel()
+        try:
+            await _ticker_task
+        except asyncio.CancelledError:
+            pass
 
 if STATIC_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
