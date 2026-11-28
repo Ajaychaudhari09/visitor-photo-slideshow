@@ -203,6 +203,25 @@ class VisitorSlideshowTests(unittest.TestCase):
         self.assertEqual(res.headers.get("x-frame-options"), "SAMEORIGIN")
         self.assertEqual(res.headers.get("referrer-policy"), "strict-origin-when-cross-origin")
 
+    def test_11_returning_visitor_on_demand_replay(self):
+        img = make_test_image("PNG")
+        r = self.client.post(
+            "/api/upload",
+            data={"name": "ReplayGuest", "pin": "1357", "consent": "true"},
+            files={"files": ("rep.png", img, "image/png")},
+        )
+        self.assertEqual(r.status_code, 201)
+
+        replay = self.client.post("/api/visitor/replay?name=ReplayGuest", headers={"X-Visitor-Pin": "1357"})
+        self.assertEqual(replay.status_code, 200)
+        self.assertEqual(replay.json()["status"], "replaying")
+        self.assertEqual(replay.json()["queued_count"], 1)
+
+    def test_12_3d_tv_and_qr_assets_served(self):
+        for asset in ["/static/js/qr.js", "/static/js/tv3d.js"]:
+            res = self.client.get(asset)
+            self.assertEqual(res.status_code, 200, f"Failed to serve {asset}")
+
 
 if __name__ == "__main__":
     unittest.main()
