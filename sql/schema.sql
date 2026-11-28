@@ -3,11 +3,14 @@ USE lumenwall;
 
 CREATE TABLE IF NOT EXISTS visitors (
     id CHAR(36) PRIMARY KEY,
-    display_name VARCHAR(40) NOT NULL,
+    display_name VARCHAR(40) NOT NULL UNIQUE,
+    email VARCHAR(120) NULL UNIQUE,
+    password_hash VARCHAR(255) NULL,
     token_hash CHAR(64) NOT NULL UNIQUE,
     consent_at DATETIME(6) NOT NULL,
     created_at DATETIME(6) NOT NULL,
-    last_active_at DATETIME(6) NOT NULL
+    last_active_at DATETIME(6) NOT NULL,
+    INDEX idx_visitors_name (display_name)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS photos (
@@ -24,10 +27,6 @@ CREATE TABLE IF NOT EXISTS photos (
     INDEX idx_photos_wall (deleted_at, hidden, created_at),
     CONSTRAINT fk_photos_visitor FOREIGN KEY (visitor_id) REFERENCES visitors(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-ALTER TABLE visitors
-    ADD COLUMN IF NOT EXISTS email VARCHAR(120) NULL UNIQUE,
-    ADD COLUMN IF NOT EXISTS password_hash VARCHAR(255) NULL;
 
 CREATE TABLE IF NOT EXISTS photo_ratings (
     id CHAR(36) PRIMARY KEY,
