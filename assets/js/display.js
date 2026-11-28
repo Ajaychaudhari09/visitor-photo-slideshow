@@ -160,14 +160,30 @@
   }
 
   if (typeof document !== "undefined" && document.querySelectorAll) {
-    const camButtons = document.querySelectorAll(".cam-btn");
-    camButtons.forEach((btn) => {
+    document.querySelectorAll(".cam-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         if (tv3d && use3d) {
-          camButtons.forEach((b) => b.classList.remove("is-on"));
+          document.querySelectorAll(".cam-btn").forEach((b) => b.classList.remove("is-on"));
           btn.classList.add("is-on");
           tv3d.setCamera(btn.dataset.cam);
         }
+      });
+    });
+    document.querySelectorAll(".rate-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        if (!currentId) return;
+        const stars = Number(btn.dataset.stars);
+        try {
+          const res = await fetch("api/rate.php", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ photo_id: currentId, stars }),
+          });
+          if (res.ok) {
+            const data = await res.json();
+            el.caption.textContent = `${el.caption.textContent.split(" · ★")[0]} · ★ ${data.avg_stars} (${data.rating_count})`;
+          }
+        } catch (_) {}
       });
     });
   }

@@ -18,6 +18,8 @@
       <nav class="site-nav" aria-label="Primary">
         <a class="nav-tab" href="index.html">Home &amp; Upload</a>
         <a class="nav-tab is-active" href="display.html">Live Home TV</a>
+        <a class="nav-tab" href="auth.html">Sign In / Sign Up</a>
+        
       </nav>
     </div>
   </header>
@@ -28,7 +30,7 @@
       <img id="slide" class="slide" alt="" hidden>
       <div id="empty" class="empty" hidden>
         <p class="empty-title">The Home TV is waiting for its first photo.</p>
-        <p class="empty-sub">Open <span id="public-url"></span> in another tab or click <strong>Add Photos</strong> to share one.</p>
+        <p class="empty-sub">Open <span id="public-url"></span> on your phone or click <strong>Add Photos</strong> to share one.</p>
         <a class="btn primary" href="index.html" style="margin-top:1.25rem;">Add your photo</a>
       </div>
     </div>
@@ -51,6 +53,11 @@
           <button id="next-btn" class="btn small" type="button" title="Next photo">Next</button>
           <button id="zoom-out-btn" class="btn small" type="button" aria-label="Zoom out">−</button>
           <button id="zoom-in-btn" class="btn small" type="button" aria-label="Zoom in">+</button>
+        </div>
+        <div class="ctrl-group" id="rate-group" aria-label="Rate current photo">
+          <button class="btn small rate-btn" data-stars="1" type="button" title="Rate 1 star">1★</button>
+          <button class="btn small rate-btn" data-stars="3" type="button" title="Rate 3 stars">3★</button>
+          <button class="btn small rate-btn" data-stars="5" type="button" title="Rate 5 stars">5★</button>
         </div>
         <a class="btn primary small" href="index.html">+ Add Photos</a>
       </div>

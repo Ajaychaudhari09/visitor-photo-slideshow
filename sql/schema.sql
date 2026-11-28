@@ -24,3 +24,18 @@ CREATE TABLE IF NOT EXISTS photos (
     INDEX idx_photos_wall (deleted_at, hidden, created_at),
     CONSTRAINT fk_photos_visitor FOREIGN KEY (visitor_id) REFERENCES visitors(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+ALTER TABLE visitors
+    ADD COLUMN IF NOT EXISTS email VARCHAR(120) NULL UNIQUE,
+    ADD COLUMN IF NOT EXISTS password_hash VARCHAR(255) NULL;
+
+CREATE TABLE IF NOT EXISTS photo_ratings (
+    id CHAR(36) PRIMARY KEY,
+    photo_id CHAR(36) NOT NULL,
+    visitor_id CHAR(36) NOT NULL,
+    stars TINYINT NOT NULL,
+    created_at DATETIME(6) NOT NULL,
+    UNIQUE KEY uniq_photo_visitor_rating (photo_id, visitor_id),
+    CONSTRAINT fk_rating_photo FOREIGN KEY (photo_id) REFERENCES photos(id) ON DELETE CASCADE,
+    CONSTRAINT fk_rating_visitor FOREIGN KEY (visitor_id) REFERENCES visitors(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

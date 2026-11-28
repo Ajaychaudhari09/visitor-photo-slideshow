@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign In / Sign Up · LumenWall</title>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body class="visitor">
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="site-brand" href="index.html">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><polyline points="17 2 12 7 7 2"/></svg>
+        </span>
+        <span>LumenWall</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a class="nav-tab" href="index.html">Home &amp; Upload</a>
+        <a class="nav-tab" href="display.html">Live Home TV</a>
+        <a class="nav-tab is-active" href="auth.html">Sign In / Sign Up</a>
+        <a class="nav-tab" href="admin.html">Moderation</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="hero-landing" style="grid-template-columns:1fr;padding-bottom:1.5rem;">
+      <div>
+        <span class="hero-eyebrow">Returning Visitor Account</span>
+        <h1>Sign in to sync your photos &amp; ratings across any device.</h1>
+        <p class="lede">Create an account or sign in so your previous photos always follow you when you revisit the display.</p>
+      </div>
+    </section>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:1.25rem;">
+      <section class="panel">
+        <h2>Sign In</h2>
+        <form id="login-form">
+          <label for="login-email">Email</label>
+          <input id="login-email" type="email" required placeholder="maya@example.com">
+          <label for="login-pass">Password</label>
+          <input id="login-pass" type="password" required minlength="6">
+          <p id="login-msg" class="error" hidden></p>
+          <button class="btn primary" type="submit" style="margin-top:1rem;">Sign In</button>
+        </form>
+      </section>
+
+      <section class="panel">
+        <h2>Create Account (Sign Up)</h2>
+        <form id="signup-form">
+          <label for="su-name">Display Name</label>
+          <input id="su-name" type="text" required maxlength="40" placeholder="Maya Patel">
+          <label for="su-email">Email</label>
+          <input id="su-email" type="email" required placeholder="maya@example.com">
+          <label for="su-pass">Password (min 6 chars)</label>
+          <input id="su-pass" type="password" required minlength="6">
+          <p id="su-msg" class="error" hidden></p>
+          <button class="btn primary" type="submit" style="margin-top:1rem;">Sign Up</button>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      async function submitAuth(payload, msgEl) {
+        msgEl.hidden = true;
+        try {
+          const res = await fetch("api/auth.php", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          if (res.ok) {
+            window.location.href = "index.html";
+            return;
+          }
+          const data = await res.json();
+          throw new Error(data.error || "Authentication failed.");
+        } catch (err) {
+          // GitHub Pages localStorage demo fallback
+          if (payload.action === "signup") {
+            const accounts = JSON.parse(localStorage.getItem("lw_accounts") || "{}");
+            accounts[payload.email] = { name: payload.name, password: payload.password, id: crypto.randomUUID() };
+            localStorage.setItem("lw_accounts", JSON.stringify(accounts));
+            localStorage.setItem("pw_visitor_id", accounts[payload.email].id);
+            localStorage.setItem("pw_visitor_name", payload.name);
+            localStorage.setItem("pw_consented", "true");
+            window.location.href = "index.html";
+            return;
+          }
+          if (payload.action === "login") {
+            const accounts = JSON.parse(localStorage.getItem("lw_accounts") || "{}");
+            const acc = accounts[payload.email];
+            if (acc && acc.password === payload.password) {
+              localStorage.setItem("pw_visitor_id", acc.id);
+              localStorage.setItem("pw_visitor_name", acc.name);
+              localStorage.setItem("pw_consented", "true");
+              window.location.href = "index.html";
+              return;
+            }
+          }
+          msgEl.textContent = err.message;
+          msgEl.hidden = false;
+        }
+      }
+
+      document.getElementById("login-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        submitAuth({
+          action: "login",
+          email: document.getElementById("login-email").value.trim(),
+          password: document.getElementById("login-pass").value,
+        }, document.getElementById("login-msg"));
+      });
+
+      document.getElementById("signup-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        submitAuth({
+          action: "signup",
+          name: document.getElementById("su-name").value.trim(),
+          email: document.getElementById("su-email").value.trim(),
+          password: document.getElementById("su-pass").value,
+        }, document.getElementById("su-msg"));
+      });
+    })();
+  </script>
+</body>
+</html>
