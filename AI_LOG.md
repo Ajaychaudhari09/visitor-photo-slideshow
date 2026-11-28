@@ -31,4 +31,11 @@ This log records key prompts, architectural decisions, and concrete cases where 
 
 ## 6. Phase 5 — Automated Verification & GitHub Pages Showcase
 - **Prompt Summary:** *"Write automated tests covering consent, magic-byte validation, EXIF stripping, returning-visitor isolation, concurrency, and takedown authorization; add a static `/docs` GitHub Pages demo."*
-- **Outcome:** Created `tests/test_app.py` (6/6 passing) and `docs/index.html` for zero-backend GitHub Pages evaluation.
+- **Outcome:** Created `tests/test_app.py` (8/8 passing) and `docs/index.html` for zero-backend GitHub Pages evaluation.
+
+## 7. Phase 6 — UI/UX Editorial Museum Gallery & Unslop Audit
+- **Prompt Summary:** *"Audit the Smart TV display and mobile upload UI using UI/UX design systems and an unslop checklist; refine typography, matted photo framing, and add a scannable QR code on the TV."*
+- **What Needed Improvement:** Default system-sans typography and plain image borders lacked visual hierarchy for a 10-foot Smart TV display, and visitors had to type `/upload` manually instead of scanning a QR code. Also avoided external QR API calls that fail during offline/local demos.
+- **How I Fixed It:**
+  - Applied an **Editorial Museum Gallery** palette (`Instrument Serif` + `Plus Jakarta Sans` + `Space Mono`) in `static/css/tokens.css`, matted passe-partout framing + `prefers-reduced-motion`-safe Ken Burns motion in `static/css/display.css`, and clean inline SVG iconography in `static/upload.html`.
+  - Built a zero-dependency pure-JS QR Code SVG generator (`static/js/qr.js`) so the TV display renders a live, scannable QR code pointing to `/upload` both locally and on GitHub Pages.
