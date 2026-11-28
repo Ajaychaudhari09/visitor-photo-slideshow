@@ -1,4 +1,4 @@
-/* Pure HTML/CSS/JS Visitor Upload Portal (IndexedDB + BroadcastChannel) */
+/* Pure HTML/CSS/JS Visitor Upload Portal (IndexedDB + BroadcastChannel + Auth Gate for GitHub Pages) */
 (function () {
   "use strict";
 
@@ -10,16 +10,26 @@
 
   const el = {
     loading: $("loading"),
-    checkin: $("checkin-section"),
-    checkinForm: $("checkin-form"),
-    name: $("name"),
-    consent: $("consent"),
-    checkinError: $("checkin-error"),
-    checkinSubmit: $("checkin-submit"),
+    authGate: $("auth-gate-section"),
+    tabLogin: $("tab-login"),
+    tabSignup: $("tab-signup"),
+    loginForm: $("gate-login-form"),
+    loginIdentifier: $("gate-login-identifier"),
+    loginPass: $("gate-login-pass"),
+    loginError: $("gate-login-error"),
+    loginSubmit: $("gate-login-submit"),
+    signupForm: $("gate-signup-form"),
+    signupName: $("gate-signup-name"),
+    signupEmail: $("gate-signup-email"),
+    signupPass: $("gate-signup-pass"),
+    signupConsent: $("gate-signup-consent"),
+    signupError: $("gate-signup-error"),
+    signupSubmit: $("gate-signup-submit"),
     upload: $("upload-section"),
     greeting: $("upload-title"),
+    returningBadge: $("returning-badge"),
     countLabel: $("count-label"),
-    changeName: $("change-name"),
+    signOutBtn: $("signout-btn"),
     fileInput: $("file-input"),
     uploadError: $("upload-error"),
     statusList: $("status-list"),
@@ -29,9 +39,15 @@
     maxMb: $("max-mb"),
   };
 
-  let visitorId = localStorage.getItem("pw_visitor_id");
-  let visitorName = localStorage.getItem("pw_visitor_name") || "";
+  let currentUser = null;
   let ownPhotos = [];
+
+  function getUsers() {
+    try { return JSON.parse(localStorage.getItem("lw_demo_users") || "[]"); } catch { return []; }
+  }
+  function saveUsers(users) {
+    localStorage.setItem("lw_demo_users", JSON.stringify(users));
+  }
 
   function openDb() {
     return new Promise((resolve, reject) => {
@@ -49,7 +65,8 @@
   async function dbAll() {
     const db = await openDb();
     return new Promise((resolve, reject) => {
-      const req = db.transaction("photos", "readonly").objectStore("photos").getAll();
+      const tx = db.transaction("photos", "readonly");
+      const req = tx.objectStore("photos").getAll();
       req.onsuccess = () => resolve(req.result || []);
       req.onerror = () => reject(req.error);
     });
@@ -75,152 +92,185 @@
     });
   }
 
-  function showError(node, message) {
-    node.textContent = message;
-    node.hidden = !message;
+  function showError(node, msg) {
+    if (!node) return;
+    node.textContent = msg;
+    node.hidden = !msg;
   }
 
-  function showCheckin(prefill) {
-    el.upload.hidden = true;
-    el.checkin.hidden = false;
-    el.name.value = prefill || "";
-    el.consent.checked = false;
-    showError(el.checkinError, "");
-    el.name.focus();
+  function switchAuthTab(mode) {
+    const isLogin = mode === "login";
+    if (el.tabLogin) el.tabLogin.classList.toggle("is-active", isLogin);
+    if (el.tabSignup) el.tabSignup.classList.toggle("is-active", !isLogin);
+    if (el.loginForm) el.loginForm.hidden = !isLogin;
+    if (el.signupForm) el.signupForm.hidden = isLogin;
+    showError(el.loginError, "");
+    showError(el.signupError, "");
+  }
+
+  function showAuthGate(tab = "login") {
+    if (el.upload) el.upload.hidden = true;
+    if (el.authGate) el.authGate.hidden = false;
+    switchAuthTab(tab);
+  }
+
+  async function showUpload(returning) {
+    if (el.authGate) el.authGate.hidden = true;
+    if (el.upload) el.upload.hidden = false;
+    if (el.greeting) el.greeting.textContent = `Welcome, ${currentUser.name}`;
+    if (el.returningBadge) el.returningBadge.hidden = !returning;
+    const all = await dbAll();
+    ownPhotos = all.filter((p) => p.visitor_id === currentUser.id);
+    renderOwn();
+    updateCount();
   }
 
   function updateCount() {
     const count = ownPhotos.length;
-    el.countLabel.textContent = `${count} of ${MAX_PHOTOS} photos on the wall`;
-    el.fileInput.disabled = count >= MAX_PHOTOS;
-    el.removeAll.hidden = count === 0;
-    showError(el.uploadError, count >= MAX_PHOTOS ? `You have reached the limit of ${MAX_PHOTOS} photos.` : "");
+    if (el.countLabel) el.countLabel.textContent = `${count} of ${MAX_PHOTOS} photos on the wall`;
+    const full = count >= MAX_PHOTOS;
+    if (el.fileInput) el.fileInput.disabled = full;
+    if (el.removeAll) el.removeAll.hidden = count === 0;
+    showError(el.uploadError, full ? `Limit of ${MAX_PHOTOS} photos reached. Remove one to add another.` : "");
   }
 
-  function renderOwnPhotos() {
+  function renderOwn() {
+    if (!el.grid) return;
     el.grid.replaceChildren();
-    el.emptyOwn.hidden = ownPhotos.length > 0;
-    for (const photo of ownPhotos) {
+    if (el.emptyOwn) el.emptyOwn.hidden = ownPhotos.length > 0;
+    for (const p of ownPhotos) {
       const fig = document.createElement("figure");
       const img = document.createElement("img");
-      img.src = photo.url;
-      img.alt = "A photo you added";
+      img.src = p.dataUrl;
+      img.alt = "Uploaded photo";
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "btn small danger";
       btn.textContent = "Remove";
       btn.addEventListener("click", async () => {
-        await dbDelete(photo.id);
-        ownPhotos = ownPhotos.filter((p) => p.id !== photo.id);
-        renderOwnPhotos();
+        await dbDelete(p.id);
+        ownPhotos = ownPhotos.filter((x) => x.id !== p.id);
+        renderOwn();
         updateCount();
-        if (ch) ch.postMessage({ type: "sync" });
+        ch && ch.postMessage("refresh");
       });
       fig.append(img, btn);
       el.grid.appendChild(fig);
     }
   }
 
-  async function showUpload() {
-    el.checkin.hidden = true;
-    el.upload.hidden = false;
-    el.greeting.textContent = `Hello, ${visitorName}`;
-    const all = await dbAll();
-    ownPhotos = all.filter((p) => p.visitor_id === visitorId);
-    renderOwnPhotos();
-    updateCount();
-  }
+  if (el.tabLogin) el.tabLogin.addEventListener("click", () => switchAuthTab("login"));
+  if (el.tabSignup) el.tabSignup.addEventListener("click", () => switchAuthTab("signup"));
 
-  el.checkinForm.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const name = el.name.value.trim();
-    if (!name || name.length > 40) return showError(el.checkinError, "Enter a name between 1 and 40 characters.");
-    if (!el.consent.checked) return showError(el.checkinError, "Tick the box to agree before continuing.");
-    if (!visitorId) {
-      visitorId = crypto.randomUUID();
-      localStorage.setItem("pw_visitor_id", visitorId);
-    }
-    visitorName = name;
-    localStorage.setItem("pw_visitor_name", visitorName);
-    localStorage.setItem("pw_consented", "true");
-    await showUpload();
-    if (ch) ch.postMessage({ type: "returning", visitor_id: visitorId });
-  });
-
-  el.changeName.addEventListener("click", () => showCheckin(visitorName));
-
-  function readAsDataUrl(file) {
-    return new Promise((resolve, reject) => {
-      const r = new FileReader();
-      r.onload = () => resolve(r.result);
-      r.onerror = () => reject(r.error);
-      r.readAsDataURL(file);
+  if (el.loginForm) {
+    el.loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const iden = el.loginIdentifier.value.trim().toLowerCase();
+      const pass = el.loginPass.value;
+      const user = getUsers().find((u) => (u.name.toLowerCase() === iden || (u.email && u.email.toLowerCase() === iden)) && u.password === pass);
+      if (!user) return showError(el.loginError, "Invalid name/email or password. (First-time visitors: use Sign Up)");
+      currentUser = user;
+      localStorage.setItem("pw_visitor_id", user.id);
+      localStorage.setItem("pw_visitor_name", user.name);
+      await showUpload(true);
     });
   }
 
-  el.fileInput.addEventListener("change", async () => {
-    showError(el.uploadError, "");
-    const files = Array.from(el.fileInput.files || []);
-    for (const file of files) {
-      const li = document.createElement("li");
-      const n = document.createElement("span");
-      n.className = "name";
-      n.textContent = file.name;
-      const s = document.createElement("span");
-      li.append(n, s);
-      el.statusList.appendChild(li);
+  if (el.signupForm) {
+    el.signupForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = el.signupName.value.trim();
+      const email = el.signupEmail.value.trim().toLowerCase();
+      const password = el.signupPass.value;
+      if (name.length < 2) return showError(el.signupError, "Name must be at least 2 characters.");
+      if (password.length < 6) return showError(el.signupError, "Password must be at least 6 characters.");
+      if (!el.signupConsent.checked) return showError(el.signupError, "Please tick the consent box to continue.");
+      const users = getUsers();
+      if (users.some((u) => u.name.toLowerCase() === name.toLowerCase())) {
+        return showError(el.signupError, "That visitor name is already registered. Please Sign In.");
+      }
+      const user = { id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()), name, email, password };
+      users.push(user);
+      saveUsers(users);
+      currentUser = user;
+      localStorage.setItem("pw_visitor_id", user.id);
+      localStorage.setItem("pw_visitor_name", user.name);
+      await showUpload(false);
+    });
+  }
 
-      if (!ACCEPT.includes(file.type)) {
-        li.className = "bad";
-        s.textContent = "Not a JPG, PNG, or WEBP photo.";
-        continue;
-      }
-      if (file.size > MAX_MB * 1024 * 1024) {
-        li.className = "bad";
-        s.textContent = `Larger than ${MAX_MB} MB.`;
-        continue;
-      }
-      if (ownPhotos.length >= MAX_PHOTOS) {
-        li.className = "bad";
-        s.textContent = "Limit reached.";
-        continue;
-      }
+  if (el.signOutBtn) {
+    el.signOutBtn.addEventListener("click", () => {
+      localStorage.removeItem("pw_visitor_id");
+      localStorage.removeItem("pw_visitor_name");
+      currentUser = null;
+      showAuthGate("login");
+    });
+  }
 
-      const dataUrl = await readAsDataUrl(file);
-      const item = {
-        id: crypto.randomUUID(),
-        visitor_id: visitorId,
-        visitor_name: visitorName,
-        url: dataUrl,
-        created_at: new Date().toISOString(),
-      };
-      await dbPut(item);
-      ownPhotos.push(item);
-      li.className = "ok";
-      s.textContent = "On the wall.";
-      renderOwnPhotos();
+  if (el.fileInput) {
+    el.fileInput.addEventListener("change", async () => {
+      const files = Array.from(el.fileInput.files || []);
+      el.fileInput.value = "";
+      el.statusList.replaceChildren();
+      for (const file of files) {
+        if (ownPhotos.length >= MAX_PHOTOS) break;
+        const li = document.createElement("li");
+        const nm = document.createElement("span");
+        nm.className = "name";
+        nm.textContent = file.name;
+        const st = document.createElement("span");
+        li.append(nm, st);
+        el.statusList.appendChild(li);
+
+        if (!ACCEPT.includes(file.type) || file.size > MAX_MB * 1024 * 1024) {
+          li.classList.add("bad");
+          st.textContent = "Invalid type or > 5 MB";
+          continue;
+        }
+        const dataUrl = await new Promise((res) => {
+          const r = new FileReader();
+          r.onload = () => res(r.result);
+          r.readAsDataURL(file);
+        });
+        const item = {
+          id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
+          visitor_id: currentUser.id,
+          visitor_name: currentUser.name,
+          dataUrl,
+          created_at: new Date().toISOString(),
+        };
+        await dbPut(item);
+        ownPhotos.push(item);
+        li.classList.add("ok");
+        st.textContent = "On the TV";
+        ch && ch.postMessage("refresh");
+      }
+      renderOwn();
       updateCount();
-      if (ch) ch.postMessage({ type: "new_photo", id: item.id });
-    }
-    el.fileInput.value = "";
-  });
+    });
+  }
 
-  el.removeAll.addEventListener("click", async () => {
-    if (!window.confirm("Remove all of your photos from the wall?")) return;
-    for (const p of ownPhotos) await dbDelete(p.id);
-    ownPhotos = [];
-    renderOwnPhotos();
-    updateCount();
-    if (ch) ch.postMessage({ type: "sync" });
-  });
+  if (el.removeAll) {
+    el.removeAll.addEventListener("click", async () => {
+      for (const p of ownPhotos) await dbDelete(p.id);
+      ownPhotos = [];
+      renderOwn();
+      updateCount();
+      ch && ch.postMessage("refresh");
+    });
+  }
 
-  (async () => {
-    el.maxMb.textContent = MAX_MB;
-    el.loading.hidden = true;
-    if (visitorId && visitorName && localStorage.getItem("pw_consented") === "true") {
-      await showUpload();
+  (function init() {
+    if (el.maxMb) el.maxMb.textContent = MAX_MB;
+    if (el.loading) el.loading.hidden = true;
+    const savedId = localStorage.getItem("pw_visitor_id");
+    const savedUser = getUsers().find((u) => u.id === savedId);
+    if (savedUser) {
+      currentUser = savedUser;
+      showUpload(true);
     } else {
-      showCheckin(visitorName);
+      showAuthGate("login");
     }
   })();
 })();

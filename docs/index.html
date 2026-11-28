@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>LumenWall · Share Photos to the Home TV</title>
+  <title>LumenWall · 3D Home Smart TV &amp; Visitor Photo Slideshow</title>
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body class="visitor">
@@ -18,7 +18,7 @@
       </a>
       <nav class="site-nav" aria-label="Primary">
         <a class="nav-tab is-active" href="index.html">Home &amp; Upload</a>
-        <a class="nav-tab" href="display.html">Live Home TV</a>
+        <a class="nav-tab" href="display.html">Live 3D Home TV</a>
         <a class="nav-tab" href="auth.html">Sign In / Sign Up</a>
         <a class="nav-tab" href="admin.html">Moderation</a>
       </nav>
@@ -28,95 +28,120 @@
   <main class="page">
     <section class="hero-landing">
       <div>
-        <span class="hero-eyebrow">Interactive 3D Home Gallery</span>
-        <h1>Add your photo straight to the living room TV.</h1>
-        <p class="lede">Check in with your name, confirm public display consent, and upload photos that play immediately in our interactive 3D home slideshow.</p>
+        <span class="hero-eyebrow">Interactive 3D House &amp; Smart TV</span>
+        <h1>Share your photo straight to the 3D living room TV.</h1>
+        <p class="lede">First-time visitors sign up in seconds with public display consent; returning visitors sign in with their name and password so previous photos return to the slideshow automatically.</p>
         <div class="hero-actions">
-          <a class="btn primary" href="#upload-flow">Start Uploading</a>
+          <a class="btn primary" href="#upload-flow">Get Started</a>
           <a class="btn" href="display.html">Open 3D Home TV</a>
         </div>
       </div>
       <div class="hero-3d-card">
         <div id="hero-3d-host" style="width:100%;height:100%;"></div>
-        <span class="hero-3d-badge">Drag to explore the 3D House &amp; Living Room</span>
+        <span class="hero-3d-badge" id="hero-3d-caption">Scroll or drag to explore the 3D House &amp; Living Room</span>
       </div>
     </section>
 
     <section class="features-strip" aria-label="How it works">
       <div class="feature-card">
-        <strong>01 · Name &amp; Consent</strong>
-        <span>Every visitor confirms public display permission before uploading.</span>
+        <strong>01 · Login or First-Time Sign Up</strong>
+        <span>Revisiting guests sign in with Name &amp; Password; new visitors create an account with consent.</span>
       </div>
       <div class="feature-card">
-        <strong>02 · Instant TV Playback</strong>
-        <span>New uploads jump straight to the 3D Smart TV with kinetic transitions.</span>
+        <strong>02 · Instant 3D TV Playback</strong>
+        <span>Uploads are EXIF-stripped via GD and broadcast straight to the 3D Smart TV.</span>
       </div>
       <div class="feature-card">
-        <strong>03 · Returning Visitors</strong>
-        <span>Your previous photos return to the rotation whenever you visit again.</span>
+        <strong>03 · Returning Photo Memory</strong>
+        <span>Sign in anytime from any device and your previous photos rejoin the live rotation.</span>
       </div>
     </section>
 
     <div id="upload-flow">
-      <section id="checkin-section" class="panel" hidden aria-labelledby="checkin-title">
-        <h2 id="checkin-title">Who is sharing today?</h2>
-        <form id="checkin-form" novalidate>
-          <label for="name">Your name</label>
-          <input id="name" name="name" type="text" maxlength="40" autocomplete="given-name" required aria-describedby="name-help" placeholder="e.g. Maya Patel">
-          <p id="name-help" class="hint">Shown under your photos on the TV display. Up to 40 characters.</p>
+      <p id="loading" class="hint">Checking your visitor session…</p>
 
-          <label class="consent">
-            <input id="consent" type="checkbox" required>
-            <span>I agree that my photos and my name may be shown on this public display. I can remove them at any time from this page.</span>
+      <!-- Auth Gate: Shown automatically when visitor is not signed in -->
+      <section id="auth-gate-section" class="panel" hidden>
+        <div class="row between" style="margin-bottom:1rem;">
+          <div>
+            <h2 style="margin:0;">Visitor Check-In</h2>
+            <p class="hint" style="margin:.25rem 0 0;">Sign in with your Name &amp; Password if you've visited before, or sign up if this is your first visit.</p>
+          </div>
+          <div class="row" style="gap:.4rem;">
+            <button id="tab-login" type="button" class="btn small is-active">Revisiting · Sign In</button>
+            <button id="tab-signup" type="button" class="btn small">First Time · Sign Up</button>
+          </div>
+        </div>
+
+        <form id="gate-login-form">
+          <label for="gate-login-identifier">Visitor Name (or Email)</label>
+          <input id="gate-login-identifier" type="text" required maxlength="120" placeholder="e.g. Maya">
+          <label for="gate-login-pass">Password</label>
+          <input id="gate-login-pass" type="password" required minlength="6" placeholder="At least 6 characters">
+          <p id="gate-login-error" class="error" hidden></p>
+          <div class="row end" style="margin-top:1rem;">
+            <button id="gate-login-submit" class="btn primary" type="submit">Sign In &amp; Restore My Photos</button>
+          </div>
+        </form>
+
+        <form id="gate-signup-form" hidden>
+          <label for="gate-signup-name">Your Display Name</label>
+          <input id="gate-signup-name" type="text" required minlength="2" maxlength="40" placeholder="e.g. Maya">
+          <label for="gate-signup-email">Email (Optional, for recovery)</label>
+          <input id="gate-signup-email" type="email" maxlength="120" placeholder="maya@example.com">
+          <label for="gate-signup-pass">Create Password</label>
+          <input id="gate-signup-pass" type="password" required minlength="6" placeholder="Minimum 6 characters">
+          <label class="checkbox" style="margin-top:1rem;">
+            <input id="gate-signup-consent" type="checkbox" required>
+            <span>I consent to my uploaded photos being displayed publicly on the LumenWall Smart TV slideshow (EXIF/GPS metadata is stripped automatically).</span>
           </label>
-
-          <p id="checkin-error" class="error" role="alert" hidden></p>
-          <button id="checkin-submit" type="submit" class="btn primary">Continue to Upload</button>
+          <p id="gate-signup-error" class="error" hidden></p>
+          <div class="row end" style="margin-top:1rem;">
+            <button id="gate-signup-submit" class="btn primary" type="submit">Create Account &amp; Start Uploading</button>
+          </div>
         </form>
       </section>
 
-      <section id="upload-section" class="panel" hidden aria-labelledby="upload-title">
+      <!-- Upload Workspace: Shown after visitor signs in or signs up -->
+      <section id="upload-section" class="panel" hidden>
         <div class="row between">
           <div>
-            <h2 id="upload-title" class="greeting">Hello</h2>
-            <p class="hint" id="count-label"></p>
+            <div class="row" style="gap:.5rem;align-items:center;">
+              <h2 id="upload-title" style="margin:0;">Welcome</h2>
+              <span id="returning-badge" class="hero-eyebrow" style="margin:0;" hidden>Returning Visitor · Previous Photos Restored</span>
+            </div>
+            <p id="count-label" class="hint" style="margin:.25rem 0 0;"></p>
           </div>
-          <button id="change-name" type="button" class="btn ghost">Change name</button>
+          <div class="row" style="gap:.5rem;">
+            <a class="btn small primary" href="display.html">Watch on 3D TV</a>
+            <button id="signout-btn" type="button" class="btn small">Sign Out</button>
+          </div>
         </div>
 
-        <form id="upload-form" class="dropzone" novalidate>
-          <label for="file-input" class="drop-label">
-            <span class="drop-title">Choose photos to play on the TV</span>
-            <span class="hint">JPG, PNG, or WEBP. Up to <span id="max-mb">5</span> MB each. EXIF &amp; GPS data stripped automatically.</span>
-          </label>
+        <label class="dropzone" for="file-input" style="margin-top:1rem;">
           <input id="file-input" type="file" accept="image/jpeg,image/png,image/webp" multiple>
-        </form>
+          <strong>Tap or drop photos here</strong>
+          <span class="hint">JPG, PNG, or WEBP · Up to <span id="max-mb">5</span> MB each · Concurrent uploads supported</span>
+        </label>
 
-        <p id="upload-error" class="error" role="alert" hidden></p>
-        <ul id="status-list" class="status-list" aria-live="polite"></ul>
+        <p id="upload-error" class="error" hidden></p>
+        <ul id="status-list" class="status-list"></ul>
 
-        <h3 class="subhead">Your uploaded photos</h3>
-        <p id="empty-own" class="hint" hidden>No photos yet. Choose one above to add it to the wall.</p>
-        <div id="photo-grid" class="grid"></div>
+        <h3 style="margin-top:1.5rem;">Your Photos in Rotation</h3>
+        <p id="empty-own" class="hint">No photos uploaded yet. Add one above to see it on the 3D Living Room TV!</p>
+        <div id="photo-grid" class="photo-grid"></div>
 
-        <div class="row end">
+        <div class="row end" style="margin-top:1rem;">
           <button id="remove-all" type="button" class="btn danger" hidden>Remove all my photos</button>
         </div>
       </section>
-
-      <p id="loading" class="hint">Loading…</p>
     </div>
   </main>
 
   <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
   <script src="js/scene3d.js"></script>
+  <script src="js/scroll-motion.js"></script>
   <script>
-    const sb = document.getElementById("scroll-bar");
-    window.addEventListener("scroll", () => {
-      if (!sb) return;
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      sb.style.width = max > 0 ? `${(window.scrollY / max) * 100}%` : "0%";
-    }, { passive: true });
     document.addEventListener("DOMContentLoaded", () => {
       const host = document.getElementById("hero-3d-host");
       if (host && window.PhotoWall3D) {

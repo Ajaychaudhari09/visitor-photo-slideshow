@@ -7,16 +7,26 @@
 
   const el = {
     loading: $("loading"),
-    checkin: $("checkin-section"),
-    checkinForm: $("checkin-form"),
-    name: $("name"),
-    consent: $("consent"),
-    checkinError: $("checkin-error"),
-    checkinSubmit: $("checkin-submit"),
+    authGate: $("auth-gate-section"),
+    tabLogin: $("tab-login"),
+    tabSignup: $("tab-signup"),
+    loginForm: $("gate-login-form"),
+    loginIdentifier: $("gate-login-identifier"),
+    loginPass: $("gate-login-pass"),
+    loginError: $("gate-login-error"),
+    loginSubmit: $("gate-login-submit"),
+    signupForm: $("gate-signup-form"),
+    signupName: $("gate-signup-name"),
+    signupEmail: $("gate-signup-email"),
+    signupPass: $("gate-signup-pass"),
+    signupConsent: $("gate-signup-consent"),
+    signupError: $("gate-signup-error"),
+    signupSubmit: $("gate-signup-submit"),
     upload: $("upload-section"),
     greeting: $("upload-title"),
+    returningBadge: $("returning-badge"),
     countLabel: $("count-label"),
-    changeName: $("change-name"),
+    signOutBtn: $("signout-btn"),
     fileInput: $("file-input"),
     uploadError: $("upload-error"),
     statusList: $("status-list"),
@@ -29,23 +39,34 @@
   const state = { visitor: null, photos: [], limits: { max_photos: 10, max_mb: 5 } };
 
   function showError(node, message) {
+    if (!node) return;
     node.textContent = message;
     node.hidden = !message;
   }
 
-  function showCheckin(prefillName) {
-    el.upload.hidden = true;
-    el.checkin.hidden = false;
-    el.name.value = prefillName || "";
-    el.consent.checked = false; // consent is asked again on every check-in
-    showError(el.checkinError, "");
-    el.name.focus();
+  function switchAuthTab(mode) {
+    const isLogin = mode === "login";
+    if (el.tabLogin) el.tabLogin.classList.toggle("is-active", isLogin);
+    if (el.tabSignup) el.tabSignup.classList.toggle("is-active", !isLogin);
+    if (el.loginForm) el.loginForm.hidden = !isLogin;
+    if (el.signupForm) el.signupForm.hidden = isLogin;
+    showError(el.loginError, "");
+    showError(el.signupError, "");
+  }
+
+  function showAuthGate(defaultTab = "signup") {
+    if (el.upload) el.upload.hidden = true;
+    if (el.authGate) el.authGate.hidden = false;
+    switchAuthTab(defaultTab);
   }
 
   function showUpload() {
-    el.checkin.hidden = true;
-    el.upload.hidden = false;
-    el.greeting.textContent = `Hello, ${state.visitor.name}`;
+    if (el.authGate) el.authGate.hidden = true;
+    if (el.upload) el.upload.hidden = false;
+    if (el.greeting) el.greeting.textContent = `Welcome, ${state.visitor.name}`;
+    if (el.returningBadge) {
+      el.returningBadge.hidden = !state.visitor.returning;
+    }
     renderOwnPhotos();
     updateCount();
   }
@@ -53,16 +74,17 @@
   function updateCount() {
     const count = state.photos.length;
     const max = state.limits.max_photos;
-    el.countLabel.textContent = `${count} of ${max} photos on the wall`;
+    if (el.countLabel) el.countLabel.textContent = `${count} of ${max} photos on the wall`;
     const full = count >= max;
-    el.fileInput.disabled = full;
-    el.removeAll.hidden = count === 0;
+    if (el.fileInput) el.fileInput.disabled = full;
+    if (el.removeAll) el.removeAll.hidden = count === 0;
     showError(el.uploadError, full ? `You have reached the limit of ${max} photos. Remove one to add another.` : "");
   }
 
   function renderOwnPhotos() {
+    if (!el.grid) return;
     el.grid.replaceChildren();
-    el.emptyOwn.hidden = state.photos.length > 0;
+    if (el.emptyOwn) el.emptyOwn.hidden = state.photos.length > 0;
     for (const photo of state.photos) {
       el.grid.appendChild(buildThumb(photo));
     }
@@ -84,48 +106,103 @@
   }
 
   async function loadMe() {
-    const res = await fetch("api/me.php", { cache: "no-store" });
-    const data = await res.json();
-    state.limits = data.limits || state.limits;
-    el.maxMb.textContent = state.limits.max_mb;
-    el.loading.hidden = true;
-    if (data.visitor) {
-      state.visitor = data.visitor;
-      state.photos = data.photos;
-      showUpload();
-    } else {
-      showCheckin("");
+    try {
+      const res = await fetch("api/me.php", { cache: "no-store" });
+      const data = await res.json();
+      state.limits = data.limits || state.limits;
+      if (el.maxMb) el.maxMb.textContent = state.limits.max_mb;
+      if (el.loading) el.loading.hidden = true;
+      if (data.visitor) {
+        state.visitor = data.visitor;
+        state.photos = data.photos || [];
+        showUpload();
+      } else {
+        showAuthGate("login");
+      }
+    } catch {
+      if (el.loading) el.loading.hidden = true;
+      showAuthGate("login");
     }
   }
 
-  el.checkinForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const name = el.name.value.trim();
-    if (!name) return showError(el.checkinError, "Enter your name to continue.");
-    if (!el.consent.checked) return showError(el.checkinError, "Tick the box to agree before continuing.");
+  if (el.tabLogin) el.tabLogin.addEventListener("click", () => switchAuthTab("login"));
+  if (el.tabSignup) el.tabSignup.addEventListener("click", () => switchAuthTab("signup"));
 
-    el.checkinSubmit.disabled = true;
-    showError(el.checkinError, "");
-    try {
-      const res = await fetch("api/checkin.php", {
+  if (el.loginForm) {
+    el.loginForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const identifier = el.loginIdentifier.value.trim();
+      const password = el.loginPass.value;
+      if (!identifier) return showError(el.loginError, "Enter your visitor name or email.");
+      if (password.length < 6) return showError(el.loginError, "Password must be at least 6 characters.");
+
+      el.loginSubmit.disabled = true;
+      showError(el.loginError, "");
+      try {
+        const res = await fetch("api/auth.php", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "login", identifier, password }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Sign in failed.");
+        state.visitor = data.visitor;
+        state.photos = data.photos || [];
+        state.limits = data.limits || state.limits;
+        showUpload();
+      } catch (err) {
+        showError(el.loginError, err.message);
+      } finally {
+        el.loginSubmit.disabled = false;
+      }
+    });
+  }
+
+  if (el.signupForm) {
+    el.signupForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const name = el.signupName.value.trim();
+      const email = el.signupEmail.value.trim();
+      const password = el.signupPass.value;
+      const consent = el.signupConsent.checked;
+      if (name.length < 2) return showError(el.signupError, "Name must be at least 2 characters.");
+      if (password.length < 6) return showError(el.signupError, "Password must be at least 6 characters.");
+      if (!consent) return showError(el.signupError, "Please tick the public display consent box to continue.");
+
+      el.signupSubmit.disabled = true;
+      showError(el.signupError, "");
+      try {
+        const res = await fetch("api/auth.php", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "signup", name, email, password, consent }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Sign up failed.");
+        state.visitor = data.visitor;
+        state.photos = data.photos || [];
+        state.limits = data.limits || state.limits;
+        showUpload();
+      } catch (err) {
+        showError(el.signupError, err.message);
+      } finally {
+        el.signupSubmit.disabled = false;
+      }
+    });
+  }
+
+  if (el.signOutBtn) {
+    el.signOutBtn.addEventListener("click", async () => {
+      await fetch("api/auth.php", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, consent: true }),
+        body: JSON.stringify({ action: "logout" }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Could not check in. Try again.");
-      state.visitor = data.visitor;
-      state.photos = data.photos;
-      state.limits = data.limits || state.limits;
-      showUpload();
-    } catch (err) {
-      showError(el.checkinError, err.message);
-    } finally {
-      el.checkinSubmit.disabled = false;
-    }
-  });
-
-  el.changeName.addEventListener("click", () => showCheckin(state.visitor && state.visitor.name));
+      state.visitor = null;
+      state.photos = [];
+      showAuthGate("login");
+    });
+  }
 
   function rejectReason(file) {
     if (!ACCEPT.includes(file.type)) return "Not a JPG, PNG, or WEBP photo.";
@@ -158,88 +235,80 @@
   }
 
   function sendPhoto(file, row) {
-    return new Promise((resolve, reject) => {
+    return new Promise((resolve) => {
+      const form = new FormData();
+      form.append("photo", file);
       const xhr = new XMLHttpRequest();
       xhr.open("POST", "api/photos.php");
       xhr.upload.onprogress = (e) => {
-        if (e.lengthComputable) setRow(row, "busy", `Uploading ${Math.round((e.loaded / e.total) * 100)}%`, (e.loaded / e.total) * 100);
+        if (e.lengthComputable) setRow(row, "busy", "Uploading…", Math.round((e.loaded / e.total) * 100));
       };
       xhr.onload = () => {
-        let body = {};
-        try { body = JSON.parse(xhr.responseText); } catch (_) { /* non-JSON error page */ }
-        if (xhr.status === 201) resolve(body.photo);
-        else reject(new Error(body.error || "Upload failed. Try again."));
+        let data = {};
+        try { data = JSON.parse(xhr.responseText); } catch {}
+        if (xhr.status >= 200 && xhr.status < 300) {
+          setRow(row, "ok", "On the TV", 100);
+          resolve(data.photo);
+        } else {
+          setRow(row, "bad", data.error || "Upload failed");
+          resolve(null);
+        }
       };
-      xhr.onerror = () => reject(new Error("Network problem. Check the connection and try again."));
-      const form = new FormData();
-      form.append("photo", file);
-      setRow(row, "busy", "Uploading 0%", 0);
+      xhr.onerror = () => { setRow(row, "bad", "Network error"); resolve(null); };
+      setRow(row, "busy", "Uploading…", 0);
       xhr.send(form);
     });
   }
 
-  async function uploadFiles(files) {
-    const queue = Array.from(files);
-    const rows = queue.map(addStatusRow);
-    const remaining = state.limits.max_photos - state.photos.length;
-    let index = 0;
-
-    async function worker() {
-      while (index < queue.length) {
-        const i = index++;
-        const file = queue[i];
-        const row = rows[i];
-        const reason = rejectReason(file);
-        if (reason) { setRow(row, "bad", reason); row.meter.hidden = true; continue; }
-        if (state.photos.length >= state.limits.max_photos) {
-          setRow(row, "bad", "Limit reached. Remove a photo to add more.");
-          row.meter.hidden = true;
-          continue;
-        }
-        try {
-          const photo = await sendPhoto(file, row);
-          state.photos.push(photo);
-          setRow(row, "ok", "On the wall. It will show on the display soon.");
-          row.meter.hidden = true;
-          renderOwnPhotos();
+  async function uploadBatch(files) {
+    el.statusList.replaceChildren();
+    const queue = [];
+    for (const file of files) {
+      const row = addStatusRow(file);
+      const bad = rejectReason(file);
+      if (bad) setRow(row, "bad", bad);
+      else queue.push({ file, row });
+    }
+    const workers = Array.from({ length: Math.min(PARALLEL_UPLOADS, queue.length) }, async () => {
+      while (queue.length) {
+        const next = queue.shift();
+        const saved = await sendPhoto(next.file, next.row);
+        if (saved) {
+          state.photos.push(saved);
+          el.grid.appendChild(buildThumb(saved));
+          el.emptyOwn.hidden = true;
           updateCount();
-        } catch (err) {
-          setRow(row, "bad", err.message);
-          row.meter.hidden = true;
         }
       }
-    }
-
-    if (remaining <= 0 && queue.length) showError(el.uploadError, "You have reached the photo limit.");
-    await Promise.all(Array.from({ length: Math.min(PARALLEL_UPLOADS, queue.length) }, worker));
-    el.fileInput.value = "";
+    });
+    await Promise.all(workers);
   }
 
-  el.fileInput.addEventListener("change", () => {
-    if (el.fileInput.files.length) {
-      showError(el.uploadError, "");
-      uploadFiles(el.fileInput.files);
-    }
-  });
+  if (el.fileInput) {
+    el.fileInput.addEventListener("change", () => {
+      const files = Array.from(el.fileInput.files || []);
+      el.fileInput.value = "";
+      if (files.length) uploadBatch(files);
+    });
+  }
 
-  async function removeOne(photoId) {
-    const res = await fetch(`api/photos.php?id=${encodeURIComponent(photoId)}`, { method: "DELETE" });
-    if (!res.ok) return showError(el.uploadError, "Could not remove that photo. Refresh and try again.");
-    state.photos = state.photos.filter((p) => p.id !== photoId);
+  async function removeOne(id) {
+    const res = await fetch(`api/photos.php?id=${encodeURIComponent(id)}`, { method: "DELETE" });
+    if (!res.ok) return;
+    state.photos = state.photos.filter((p) => p.id !== id);
     renderOwnPhotos();
     updateCount();
   }
 
-  el.removeAll.addEventListener("click", async () => {
-    if (!window.confirm("Remove all of your photos from the wall? This cannot be undone.")) return;
-    const res = await fetch("api/photos.php?all=1", { method: "DELETE" });
-    if (!res.ok) return showError(el.uploadError, "Could not remove your photos. Try again.");
-    state.photos = [];
-    renderOwnPhotos();
-    updateCount();
-  });
+  if (el.removeAll) {
+    el.removeAll.addEventListener("click", async () => {
+      const res = await fetch("api/photos.php?all=1", { method: "DELETE" });
+      if (!res.ok) return;
+      state.photos = [];
+      renderOwnPhotos();
+      updateCount();
+    });
+  }
 
-  loadMe().catch(() => {
-    el.loading.textContent = "Could not load the page. Refresh to try again.";
-  });
+  loadMe();
 })();
