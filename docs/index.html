@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Add your photo · Photo Wall</title>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body class="visitor">
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="site-brand" href="index.html">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>Photo Wall</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a class="nav-tab is-active" href="index.html">Upload Photos</a>
+        <a class="nav-tab" href="display.html">Live Slideshow</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page">
+    <header class="page-head">
+      <h1>Add your photo to the wall</h1>
+      <p class="lede">Your photos appear on the display within seconds of uploading. You can remove them at any time.</p>
+    </header>
+
+    <section id="checkin-section" class="panel" hidden aria-labelledby="checkin-title">
+      <h2 id="checkin-title">Who is this?</h2>
+      <form id="checkin-form" novalidate>
+        <label for="name">Your name</label>
+        <input id="name" name="name" type="text" maxlength="40" autocomplete="given-name" required aria-describedby="name-help">
+        <p id="name-help" class="hint">Shown under your photos on the display. Up to 40 characters.</p>
+
+        <label class="consent">
+          <input id="consent" type="checkbox" required>
+          <span>I agree that my photos and my name may be shown on this public display. I can remove them at any time from this page.</span>
+        </label>
+
+        <p id="checkin-error" class="error" role="alert" hidden></p>
+        <button id="checkin-submit" type="submit" class="btn primary">Continue</button>
+      </form>
+    </section>
+
+    <section id="upload-section" class="panel" hidden aria-labelledby="upload-title">
+      <div class="row between">
+        <div>
+          <h2 id="upload-title" class="greeting">Hello</h2>
+          <p class="hint" id="count-label"></p>
+        </div>
+        <button id="change-name" type="button" class="btn ghost">Change name</button>
+      </div>
+
+      <form id="upload-form" class="dropzone" novalidate>
+        <label for="file-input" class="drop-label">
+          <span class="drop-title">Choose photos</span>
+          <span class="hint">JPG, PNG, or WEBP. Up to <span id="max-mb">5</span> MB each.</span>
+        </label>
+        <input id="file-input" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+      </form>
+
+      <p id="upload-error" class="error" role="alert" hidden></p>
+      <ul id="status-list" class="status-list" aria-live="polite"></ul>
+
+      <h3 class="subhead">Your photos</h3>
+      <p id="empty-own" class="hint" hidden>No photos yet. Choose one above to add it to the wall.</p>
+      <div id="photo-grid" class="grid"></div>
+
+      <div class="row end">
+        <button id="remove-all" type="button" class="btn danger" hidden>Remove all my photos</button>
+      </div>
+    </section>
+
+    <p id="loading" class="hint">Loading…</p>
+  </main>
+
+  <script src="js/visitor.js" defer></script>
+</body>
+</html>

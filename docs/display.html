@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Photo Wall · Display</title>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body class="display">
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="site-brand" href="index.html">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>Photo Wall</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a class="nav-tab" href="index.html">Upload Photos</a>
+        <a class="nav-tab is-active" href="display.html">Live Slideshow</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="stage" id="stage">
+    <div class="stage-mat">
+      <img id="slide" class="slide" alt="" hidden>
+      <div id="empty" class="empty" hidden>
+        <p class="empty-title">The wall is waiting for its first photo.</p>
+        <p class="empty-sub">Open <span id="public-url"></span> in another tab or click <strong>Add Photos</strong> to share one.</p>
+        <a class="btn primary" href="index.html" style="display:inline-flex;align-items:center;margin-top:1.25rem;text-decoration:none;">Add your photo</a>
+      </div>
+    </div>
+
+    <div class="display-hud">
+      <p id="caption" class="caption" aria-live="polite"></p>
+      <div class="display-controls" role="toolbar" aria-label="Slideshow controls">
+        <button id="prev-btn" class="btn small" type="button" title="Previous photo">Prev</button>
+        <button id="pause-btn" class="btn small" type="button" title="Pause or resume (Space)">Pause</button>
+        <button id="next-btn" class="btn small" type="button" title="Next photo">Next</button>
+        <button id="zoom-out-btn" class="btn small" type="button" aria-label="Zoom out">−</button>
+        <button id="zoom-in-btn" class="btn small" type="button" aria-label="Zoom in">+</button>
+        <a class="btn primary small" href="index.html" style="text-decoration:none;margin-top:0;">+ Add Photos</a>
+      </div>
+    </div>
+    <div class="progress" aria-hidden="true"><div id="progress" class="progress-fill"></div></div>
+  </main>
+
+  <script src="js/display.js" defer></script>
+</body>
+</html>
