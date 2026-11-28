@@ -17,6 +17,7 @@
     zoomOutBtn: $("zoom-out-btn"),
     tv3dHost: $("tv3d-host"),
     mode3dBtn: $("mode3d-btn"),
+    lightBtn: $("light-btn"),
   };
 
   let photos = [];
@@ -126,6 +127,20 @@
       if (!photos.length) el.empty.hidden = use3d;
     });
   }
+
+  if (el.lightBtn) {
+    el.lightBtn.addEventListener("click", () => {
+      if (!tv3d || !use3d) return;
+      const day = tv3d.toggleLighting();
+      el.lightBtn.textContent = day ? "Daylight" : "Evening";
+    });
+  }
+
+  document.querySelectorAll(".cam-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (tv3d && use3d) tv3d.setCamera(btn.dataset.cam);
+    });
+  });
 
   if (el.prevBtn) el.prevBtn.addEventListener("click", showPrev);
   if (el.pauseBtn) el.pauseBtn.addEventListener("click", togglePause);

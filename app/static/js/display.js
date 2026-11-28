@@ -17,6 +17,7 @@
     zoomOutBtn: $("zoom-out-btn"),
     tv3dHost: $("tv3d-host"),
     mode3dBtn: $("mode3d-btn"),
+    lightBtn: $("light-btn"),
   };
 
   let slideSeconds = 8;
@@ -141,6 +142,22 @@
       if (el.tv3dHost) el.tv3dHost.classList.toggle("hidden", !use3d);
       el.mode3dBtn.textContent = use3d ? "2D Frame" : "3D Room";
       if (!currentId && el.empty) el.empty.hidden = use3d;
+    });
+  }
+
+  if (el.lightBtn) {
+    el.lightBtn.addEventListener("click", () => {
+      if (!tv3d || !use3d) return;
+      const day = tv3d.toggleLighting();
+      el.lightBtn.textContent = day ? "Daylight" : "Evening";
+    });
+  }
+
+  if (typeof document !== "undefined" && document.querySelectorAll) {
+    document.querySelectorAll(".cam-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (tv3d && use3d) tv3d.setCamera(btn.dataset.cam);
+      });
     });
   }
 
