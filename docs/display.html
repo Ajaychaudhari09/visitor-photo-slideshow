@@ -9,6 +9,23 @@
 </head>
 <body>
   <main class="stage" aria-live="polite">
+    <div id="tv3dStage" class="tv3d-stage" aria-hidden="true"></div>
+
+    <div class="tv-controls" role="toolbar" aria-label="Display camera and playback controls">
+      <button id="modeToggleBtn" class="ctrl-btn active" type="button">3D Room</button>
+      <span class="ctrl-sep" aria-hidden="true"></span>
+      <button class="ctrl-btn cam-btn active" data-cam="room" type="button">Room</button>
+      <button class="ctrl-btn cam-btn" data-cam="front" type="button">Front</button>
+      <button class="ctrl-btn cam-btn" data-cam="closeup" type="button">Cinema</button>
+      <button class="ctrl-btn cam-btn" data-cam="wide" type="button">Wide</button>
+      <span class="ctrl-sep" aria-hidden="true"></span>
+      <button id="zoomOutBtn" class="ctrl-btn" type="button" aria-label="Zoom out">−</button>
+      <button id="zoomInBtn" class="ctrl-btn" type="button" aria-label="Zoom in">+</button>
+      <span class="ctrl-sep" aria-hidden="true"></span>
+      <button id="pauseBtn" class="ctrl-btn" type="button">Pause</button>
+      <button id="nextBtn" class="ctrl-btn" type="button">Next</button>
+    </div>
+
     <div class="status-pill" role="status">
       <span id="statusDot" class="status-dot"></span>
       <span id="statusText">LIVE</span>
@@ -54,7 +71,9 @@
     </div>
   </main>
 
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
   <script src="js/qr.js"></script>
+  <script src="js/tv3d.js"></script>
   <script src="js/display.js"></script>
 </body>
 </html>

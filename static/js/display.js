@@ -13,6 +13,13 @@ const progressFill = document.getElementById("progressFill");
 const uploadUrlHint = document.getElementById("uploadUrlHint");
 const uploadLinks = document.querySelectorAll("[data-upload-link]");
 const qrBox = document.getElementById("qrBox");
+const tv3dStage = document.getElementById("tv3dStage");
+const modeToggleBtn = document.getElementById("modeToggleBtn");
+const camBtns = document.querySelectorAll(".cam-btn");
+const zoomInBtn = document.getElementById("zoomInBtn");
+const zoomOutBtn = document.getElementById("zoomOutBtn");
+const pauseBtn = document.getElementById("pauseBtn");
+const nextBtn = document.getElementById("nextBtn");
 
 function updateQrCode(url) {
   if (!qrBox || typeof window.renderQRSvg !== "function") return;
@@ -24,14 +31,95 @@ let activeSlideId = null;
 let progressTimer = null;
 let isPaused = false;
 let liveMode = false;
+let is3dMode = false;
+let zoom2d = 1;
+let pendingState = null;
+
+function apply2dModeVisibility() {
+  if (tv3dStage) tv3dStage.classList.toggle("hidden", !is3dMode);
+  if (modeToggleBtn) {
+    modeToggleBtn.textContent = is3dMode ? "3D Room" : "2D Frame";
+    modeToggleBtn.classList.toggle("active", is3dMode);
+  }
+  camBtns.forEach((b) => {
+    b.disabled = !is3dMode;
+    b.style.opacity = is3dMode ? "1" : "0.4";
+  });
+  if (window.TV3DScene) window.TV3DScene.setEnabled(is3dMode);
+
+  // In 3D mode, the photo & idle screen live inside the 3D Smart TV
+  if (is3dMode) {
+    slideFrame.classList.add("hidden");
+    idleCard.classList.add("hidden");
+  }
+}
+
+function togglePause() {
+  isPaused = !isPaused;
+  if (pauseBtn) {
+    pauseBtn.textContent = isPaused ? "Resume" : "Pause";
+    pauseBtn.classList.toggle("active", isPaused);
+  }
+  statusText.textContent = isPaused ? "PAUSED" : (liveMode ? "LIVE" : "BROWSER DEMO");
+  if (!isPaused && pendingState) {
+    const next = pendingState;
+    pendingState = null;
+    renderState(next);
+  }
+}
+
+function triggerNextSlide() {
+  if (liveMode) {
+    fetch("/api/slideshow/next", { method: "POST" }).catch(() => {});
+  }
+}
+
+function zoomDisplay(delta) {
+  if (is3dMode && window.TV3DScene) {
+    window.TV3DScene.zoomBy(delta < 0 ? -5 : 5);
+  } else {
+    zoom2d = Math.max(0.85, Math.min(1.6, zoom2d + (delta < 0 ? 0.12 : -0.12)));
+    slideImg.style.transform = `scale(${zoom2d.toFixed(2)})`;
+  }
+}
+
+if (modeToggleBtn) {
+  modeToggleBtn.addEventListener("click", () => {
+    if (!window.TV3DScene) return;
+    is3dMode = !is3dMode;
+    apply2dModeVisibility();
+    if (!is3dMode && activeSlideId) {
+      slideFrame.classList.remove("hidden");
+    } else if (!is3dMode && !activeSlideId) {
+      idleCard.classList.remove("hidden");
+    }
+  });
+}
+
+camBtns.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    if (!is3dMode || !window.TV3DScene) return;
+    camBtns.forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    window.TV3DScene.setCameraPreset(btn.dataset.cam);
+  });
+});
+
+if (zoomInBtn) zoomInBtn.addEventListener("click", () => zoomDisplay(-1));
+if (zoomOutBtn) zoomOutBtn.addEventListener("click", () => zoomDisplay(1));
+if (pauseBtn) pauseBtn.addEventListener("click", togglePause);
+if (nextBtn) nextBtn.addEventListener("click", triggerNextSlide);
 
 function handleDisplayKeydown(e) {
   if (e.code === "Space") {
     e.preventDefault();
-    isPaused = !isPaused;
-    statusText.textContent = isPaused ? "PAUSED" : (liveMode ? "LIVE" : "BROWSER DEMO");
-  } else if (e.code === "ArrowRight" && liveMode) {
-    fetch("/api/slideshow/next", { method: "POST" }).catch(() => {});
+    togglePause();
+  } else if (e.code === "ArrowRight") {
+    triggerNextSlide();
+  } else if (e.key === "+" || e.key === "=") {
+    zoomDisplay(-1);
+  } else if (e.key === "-") {
+    zoomDisplay(1);
   } else if (e.key === "i" || e.key === "I") {
     const hud = document.querySelector(".hud-bottom");
     if (hud) hud.classList.toggle("hidden");
@@ -65,6 +153,10 @@ function startProgressBar(durationSeconds) {
 }
 
 function renderState(state) {
+  if (isPaused) {
+    pendingState = state;
+    return;
+  }
   const count = state.active_photo_count || 0;
   const visitors = state.active_visitor_count || 0;
   counterText.textContent = `${count} photo${count === 1 ? "" : "s"} • ${visitors} guest${visitors === 1 ? "" : "s"}`;
@@ -72,7 +164,11 @@ function renderState(state) {
   const slide = state.current_slide;
   if (!slide) {
     activeSlideId = null;
-    idleCard.classList.remove("hidden");
+    if (is3dMode && window.TV3DScene) {
+      window.TV3DScene.drawIdleScreen();
+    } else {
+      idleCard.classList.remove("hidden");
+    }
     slideFrame.classList.add("hidden");
     attribution.classList.add("hidden");
     progressFill.style.width = "0%";
@@ -80,7 +176,11 @@ function renderState(state) {
   }
 
   idleCard.classList.add("hidden");
-  slideFrame.classList.remove("hidden");
+  if (!is3dMode) {
+    slideFrame.classList.remove("hidden");
+  } else {
+    slideFrame.classList.add("hidden");
+  }
   attribution.classList.remove("hidden");
 
   // Strict textContent assignment prevents DOM XSS
@@ -97,6 +197,9 @@ function renderState(state) {
     preloader.onload = () => {
       slideImg.src = slide.image_url;
       slideImg.alt = `Photo shared by ${safeName}`;
+      if (window.TV3DScene) {
+        window.TV3DScene.drawPhotoOnScreen(preloader, safeName);
+      }
       requestAnimationFrame(() => slideImg.classList.add("visible"));
     };
     preloader.src = slide.image_url;
@@ -186,6 +289,11 @@ async function startStaticDemoDisplay() {
 }
 
 async function init() {
+  if (window.TV3DScene && tv3dStage) {
+    is3dMode = window.TV3DScene.init(tv3dStage);
+  }
+  apply2dModeVisibility();
+
   try {
     const res = await fetch("/api/slideshow/state", { cache: "no-store" });
     if (res.ok) {
