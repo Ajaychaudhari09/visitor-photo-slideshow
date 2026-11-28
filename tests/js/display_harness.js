@@ -54,7 +54,7 @@ const context = {
   console,
 };
 vm.createContext(context);
-vm.runInContext(fs.readFileSync(path.join(__dirname, "../../app/static/js/display.js"), "utf8"), context);
+vm.runInContext(fs.readFileSync(path.join(__dirname, "../../assets/js/display.js"), "utf8"), context);
 
 const shown = () => elements.slide.src;   // the URL currently on screen
 const photo = (id, visitor, active) => ({ id, url: `/media/${id}`, visitor_id: visitor, visitor_name: visitor, visitor_active_at: active, created_at: active });

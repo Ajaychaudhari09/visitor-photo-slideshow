@@ -166,6 +166,35 @@
     cobaltBackLight.position.set(0, 1.58, -0.45);
     scene.add(cobaltBackLight);
 
+    // Custom GLSL Wall-Wash Halo Shader behind the Smart TV (inspired by taro710/threejs-my-house-interior)
+    const haloUniforms = { uTime: { value: 0 } };
+    const haloMat = new THREE.ShaderMaterial({
+      uniforms: haloUniforms,
+      transparent: true,
+      depthWrite: false,
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        varying vec2 vUv;
+        void main() {
+          float d = distance(vUv, vec2(0.5, 0.5));
+          float pulse = 0.85 + 0.15 * sin(uTime * 1.4);
+          float alpha = smoothstep(0.52, 0.08, d) * 0.42 * pulse;
+          vec3 col = mix(vec3(0.145, 0.388, 0.922), vec3(0.220, 0.741, 0.973), 1.0 - d * 1.6);
+          gl_FragColor = vec4(col, alpha);
+        }
+      `,
+    });
+    const haloPlane = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 2.9), haloMat);
+    haloPlane.position.set(0, 1.58, -0.49);
+    scene.add(haloPlane);
+
     // Full Home Room: wood floor, ceiling, 3 walls, wood slats, rug, sofa, coffee table, console, lamp, plant, 4K TV
     const floor = new THREE.Mesh(
       new THREE.PlaneGeometry(10, 10),
@@ -461,6 +490,7 @@
     function animate() {
       requestAnimationFrame(animate);
       if (!active) return;
+      haloUniforms.uTime.value += 0.016;
       if (cutProgress < 1) cutProgress = Math.min(1, cutProgress + 0.085);
       const punch = (1 - cutProgress) * 0.25;
       const lerp = 0.09;

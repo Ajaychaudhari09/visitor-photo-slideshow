@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Moderation · LumenWall</title>
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body class="visitor admin">
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="site-brand" href="index.html">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><polyline points="17 2 12 7 7 2"/></svg>
+        </span>
+        <span>LumenWall</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a class="nav-tab" href="index.html">Home &amp; Upload</a>
+        <a class="nav-tab" href="display.html">Live Home TV</a>
+        <a class="nav-tab is-active" href="admin.html">Moderation</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page wide">
+    <section id="login-card" class="panel narrow">
+      <h1>Moderation</h1>
+      <p class="lede">Sign in with your admin password (requires Core PHP + MySQL backend).</p>
+      <form id="admin-login-form">
+        <label for="admin-pass">Admin password</label>
+        <input id="admin-pass" type="password" required autocomplete="current-password">
+        <p id="admin-err" class="error" role="alert" hidden></p>
+        <button class="btn primary" type="submit" style="margin-top:1rem;">Sign in</button>
+      </form>
+    </section>
+
+    <section id="admin-panel" class="panel" hidden>
+      <div class="row between" style="margin-bottom:1rem;">
+        <div>
+          <h1>Photos on the Wall</h1>
+          <p class="lede">Removing a photo deletes the file from disk and hides it from the display.</p>
+        </div>
+        <button id="admin-logout" class="btn ghost" type="button">Sign out</button>
+      </div>
+      <table class="table">
+        <thead>
+          <tr><th>Photo</th><th>Visitor</th><th>Uploaded (UTC)</th><th>Status</th><th>Action</th></tr>
+        </thead>
+        <tbody id="admin-rows"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const loginCard = document.getElementById("login-card");
+      const adminPanel = document.getElementById("admin-panel");
+      const adminRows = document.getElementById("admin-rows");
+      const errEl = document.getElementById("admin-err");
+
+      async function loadAdmin() {
+        const res = await fetch("api/admin.php", { cache: "no-store" });
+        if (!res.ok) throw new Error("PHP backend not reachable.");
+        const data = await res.json();
+        loginCard.hidden = data.logged_in;
+        adminPanel.hidden = !data.logged_in;
+        if (!data.enabled && !data.logged_in) {
+          errEl.textContent = "Admin is disabled. Set ADMIN_PASSWORD in .env.";
+          errEl.hidden = false;
+        }
+        adminRows.replaceChildren();
+        (data.photos || []).forEach((p) => {
+          const tr = document.createElement("tr");
+          const tdImg = document.createElement("td");
+          const img = document.createElement("img");
+          img.className = "thumb";
+          img.src = "api/media.php?id=" + encodeURIComponent(p.id);
+          tdImg.appendChild(img);
+          const tdName = document.createElement("td");
+          tdName.textContent = p.display_name;
+          const tdTime = document.createElement("td");
+          tdTime.textContent = (p.created_at || "").slice(0, 19);
+          const tdStatus = document.createElement("td");
+          tdStatus.textContent = p.deleted_at ? "Removed" : p.hidden ? "Hidden" : "On the wall";
+          const tdAct = document.createElement("td");
+          if (!p.deleted_at) {
+            const btn = document.createElement("button");
+            btn.className = "btn danger small";
+            btn.textContent = "Remove";
+            btn.onclick = async () => {
+              await fetch("api/admin.php", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ action: "remove", id: p.id }),
+              });
+              loadAdmin();
+            };
+            tdAct.appendChild(btn);
+          }
+          tr.append(tdImg, tdName, tdTime, tdStatus, tdAct);
+          adminRows.appendChild(tr);
+        });
+      }
+
+      document.getElementById("admin-login-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        errEl.hidden = true;
+        const res = await fetch("api/admin.php", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "login", password: document.getElementById("admin-pass").value }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          errEl.textContent = data.error || "Login failed.";
+          errEl.hidden = false;
+          return;
+        }
+        loadAdmin();
+      });
+
+      document.getElementById("admin-logout").addEventListener("click", async () => {
+        await fetch("api/admin.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "logout" }) });
+        loadAdmin();
+      });
+
+      loadAdmin().catch(() => {
+        errEl.textContent = "Start the Core PHP + MySQL server to use moderation.";
+        errEl.hidden = false;
+      });
+    })();
+  </script>
+</body>
+</html>

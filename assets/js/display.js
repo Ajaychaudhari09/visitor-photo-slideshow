@@ -247,7 +247,7 @@
 
   async function poll() {
     try {
-      const res = await fetch("/api/slideshow", { cache: "no-store" });
+      const res = await fetch("api/slideshow.php", { cache: "no-store" });
       if (res.ok) applyServerList(await res.json());
     } catch (_) {
       // Keep showing what is on screen. The next poll tries again.

@@ -84,7 +84,7 @@
   }
 
   async function loadMe() {
-    const res = await fetch("/api/me", { cache: "no-store" });
+    const res = await fetch("api/me.php", { cache: "no-store" });
     const data = await res.json();
     state.limits = data.limits || state.limits;
     el.maxMb.textContent = state.limits.max_mb;
@@ -107,7 +107,7 @@
     el.checkinSubmit.disabled = true;
     showError(el.checkinError, "");
     try {
-      const res = await fetch("/api/check-in", {
+      const res = await fetch("api/checkin.php", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name, consent: true }),
@@ -160,7 +160,7 @@
   function sendPhoto(file, row) {
     return new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
-      xhr.open("POST", "/api/photos");
+      xhr.open("POST", "api/photos.php");
       xhr.upload.onprogress = (e) => {
         if (e.lengthComputable) setRow(row, "busy", `Uploading ${Math.round((e.loaded / e.total) * 100)}%`, (e.loaded / e.total) * 100);
       };
@@ -223,7 +223,7 @@
   });
 
   async function removeOne(photoId) {
-    const res = await fetch(`/api/photos/${encodeURIComponent(photoId)}`, { method: "DELETE" });
+    const res = await fetch(`api/photos.php?id=${encodeURIComponent(photoId)}`, { method: "DELETE" });
     if (!res.ok) return showError(el.uploadError, "Could not remove that photo. Refresh and try again.");
     state.photos = state.photos.filter((p) => p.id !== photoId);
     renderOwnPhotos();
@@ -232,7 +232,7 @@
 
   el.removeAll.addEventListener("click", async () => {
     if (!window.confirm("Remove all of your photos from the wall? This cannot be undone.")) return;
-    const res = await fetch("/api/me/photos", { method: "DELETE" });
+    const res = await fetch("api/photos.php?all=1", { method: "DELETE" });
     if (!res.ok) return showError(el.uploadError, "Could not remove your photos. Try again.");
     state.photos = [];
     renderOwnPhotos();
