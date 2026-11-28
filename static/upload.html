@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Visitor Photo Upload</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-elevated: #263349;
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #f59e0b;
+      --accent-hover: #d97706;
+      --danger: #ef4444;
+      --success: #22c55e;
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at top right, #1e293b 0%, #0f172a 60%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      font-size: 16px;
+      line-height: 1.5;
+      padding: 1.25rem;
+      display: flex;
+      justify-content: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 560px;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+      padding-bottom: 2.5rem;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .brand h1 {
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .tv-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 0.55rem 1rem;
+      border-radius: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.9rem;
+      white-space: nowrap;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.35rem;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      margin-bottom: 1.1rem;
+    }
+
+    label {
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .hint {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    input[type="text"],
+    input[type="password"] {
+      width: 100%;
+      min-height: 48px;
+      padding: 0.7rem 0.9rem;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 1rem;
+    }
+
+    input:focus-visible,
+    button:focus-visible,
+    .dropzone:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 140px;
+      gap: 0.85rem;
+    }
+
+    @media (max-width: 480px) {
+      .row-2 { grid-template-columns: 1fr; }
+    }
+
+    .dropzone {
+      border: 2px dashed rgba(245, 158, 11, 0.45);
+      border-radius: 14px;
+      padding: 1.5rem 1rem;
+      text-align: center;
+      cursor: pointer;
+      background: rgba(15, 23, 42, 0.55);
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .dropzone.dragover {
+      border-color: var(--accent);
+      background: rgba(245, 158, 11, 0.12);
+    }
+
+    .dropzone strong {
+      display: block;
+      font-size: 1rem;
+      margin-bottom: 0.25rem;
+    }
+
+    .previews {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+      gap: 0.65rem;
+      margin-top: 0.85rem;
+    }
+
+    .preview-item {
+      position: relative;
+      aspect-ratio: 1;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .preview-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .consent-box {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+      padding: 0.9rem;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid var(--border);
+      margin-bottom: 1.15rem;
+      cursor: pointer;
+    }
+
+    .consent-box input[type="checkbox"] {
+      width: 22px;
+      height: 22px;
+      margin-top: 2px;
+      accent-color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .consent-box span {
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .consent-box strong {
+      color: var(--text);
+    }
+
+    .btn-primary {
+      width: 100%;
+      min-height: 50px;
+      border: none;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #09090b;
+      font-weight: 800;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      min-height: 44px;
+      padding: 0.5rem 1rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card-elevated);
+      color: var(--text);
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .alert {
+      padding: 0.9rem 1rem;
+      border-radius: 12px;
+      font-size: 0.92rem;
+      margin-top: 0.9rem;
+    }
+
+    .alert-error {
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fecaca;
+    }
+
+    .alert-success {
+      background: rgba(34, 197, 94, 0.15);
+      border: 1px solid rgba(34, 197, 94, 0.4);
+      color: #bbf7d0;
+    }
+
+    .pin-banner {
+      margin-top: 0.65rem;
+      padding: 0.75rem;
+      border-radius: 10px;
+      background: rgba(245, 158, 11, 0.15);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      color: #fde68a;
+      font-weight: 700;
+    }
+
+    .manage-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 0.75rem;
+      margin-top: 1rem;
+    }
+
+    .manage-item {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .manage-item img {
+      width: 100%;
+      aspect-ratio: 1;
+      object-fit: cover;
+    }
+
+    .btn-delete {
+      min-height: 40px;
+      border: none;
+      background: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>Share Your Photos</h1>
+        <p>Plays immediately on the Smart TV display</p>
+      </div>
+      <a class="tv-link" href="/display">View TV Screen</a>
+    </header>
+
+    <section class="card" aria-label="Upload Photos">
+      <form id="uploadForm" novalidate>
+        <div class="row-2">
+          <div class="form-group">
+            <label for="visitorName">Your Name</label>
+            <input id="visitorName" name="name" type="text" maxlength="60" placeholder="e.g. Maya Patel" required />
+          </div>
+          <div class="form-group">
+            <label for="visitorPin">4-Digit PIN</label>
+            <input id="visitorPin" name="pin" type="text" inputmode="numeric" pattern="\d{4}" maxlength="4" placeholder="Auto if blank" />
+          </div>
+        </div>
+        <p class="hint" style="margin-top:-0.6rem; margin-bottom:1rem;">
+          Visited before? Enter the same Name &amp; PIN to also replay your previous photos.
+        </p>
+
+        <div class="form-group">
+          <label for="fileInput">Select Photos (JPEG, PNG, WebP • max 5 files, 10 MB each)</label>
+          <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Choose or drop photos">
+            <strong>Tap to choose photos or drag &amp; drop</strong>
+            <span class="hint">GPS &amp; EXIF metadata are automatically stripped for privacy</span>
+          </div>
+          <input id="fileInput" type="file" accept="image/jpeg,image/png,image/webp" multiple class="hidden" />
+          <div id="previews" class="previews"></div>
+        </div>
+
+        <label class="consent-box" for="consentCheck">
+          <input id="consentCheck" type="checkbox" />
+          <span>
+            <strong>Public Display Consent:</strong> I confirm I have permission to share these photos and consent to their public display on the venue slideshow.
+          </span>
+        </label>
+
+        <button id="submitBtn" class="btn-primary" type="submit">Upload &amp; Play Now</button>
+        <div id="feedback" class="hidden" role="status"></div>
+      </form>
+    </section>
+
+    <section class="card" aria-label="Manage Previous Photos">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem;">
+        <div>
+          <h2 style="font-size:1.05rem; font-weight:700;">Manage Your Photos</h2>
+          <p class="hint">Remove any of your photos from the public display anytime</p>
+        </div>
+        <button id="loadMineBtn" class="btn-secondary" type="button">Load My Photos</button>
+      </div>
+      <div id="manageFeedback" class="hidden" role="status"></div>
+      <div id="manageGrid" class="manage-grid"></div>
+    </section>
+  </div>
+
+  <script>
+    const nameInput = document.getElementById("visitorName");
+    const pinInput = document.getElementById("visitorPin");
+    const fileInput = document.getElementById("fileInput");
+    const dropzone = document.getElementById("dropzone");
+    const previews = document.getElementById("previews");
+    const consentCheck = document.getElementById("consentCheck");
+    const uploadForm = document.getElementById("uploadForm");
+    const submitBtn = document.getElementById("submitBtn");
+    const feedback = document.getElementById("feedback");
+    const loadMineBtn = document.getElementById("loadMineBtn");
+    const manageGrid = document.getElementById("manageGrid");
+    const manageFeedback = document.getElementById("manageFeedback");
+
+    let selectedFiles = [];
+
+    // Restore returning visitor identity from localStorage
+    const savedName = localStorage.getItem("vps_name");
+    const savedPin = localStorage.getItem("vps_pin");
+    if (savedName) nameInput.value = savedName;
+    if (savedPin) pinInput.value = savedPin;
+
+    function showFeedback(el, message, isError) {
+      el.textContent = "";
+      el.className = `alert ${isError ? "alert-error" : "alert-success"}`;
+      el.textContent = message;
+      el.classList.remove("hidden");
+    }
+
+    function renderPreviews(files) {
+      previews.textContent = "";
+      files.forEach((file) => {
+        const box = document.createElement("div");
+        box.className = "preview-item";
+        const img = document.createElement("img");
+        img.alt = file.name;
+        img.src = URL.createObjectURL(file);
+        box.appendChild(img);
+        previews.appendChild(box);
+      });
+    }
+
+    function setFiles(fileList) {
+      selectedFiles = Array.from(fileList).slice(0, 5);
+      renderPreviews(selectedFiles);
+    }
+
+    dropzone.addEventListener("click", () => fileInput.click());
+    dropzone.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        fileInput.click();
+      }
+    });
+    fileInput.addEventListener("change", (e) => setFiles(e.target.files));
+
+    dropzone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropzone.classList.add("dragover");
+    });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      if (e.dataTransfer.files.length) setFiles(e.dataTransfer.files);
+    });
+
+    uploadForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      feedback.classList.add("hidden");
+
+      const name = nameInput.value.trim();
+      const pin = pinInput.value.trim();
+      if (!name) return showFeedback(feedback, "Please enter your name.", true);
+      if (pin && !/^\d{4}$/.test(pin)) return showFeedback(feedback, "PIN must be 4 digits or left blank.", true);
+      if (!selectedFiles.length) return showFeedback(feedback, "Please choose at least one photo.", true);
+      if (!consentCheck.checked) return showFeedback(feedback, "Please confirm public display consent first.", true);
+
+      const formData = new FormData();
+      formData.append("name", name);
+      if (pin) formData.append("pin", pin);
+      formData.append("consent", "true");
+      selectedFiles.forEach((f) => formData.append("files", f));
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Uploading...";
+
+      try {
+        const res = await fetch("/api/upload", { method: "POST", body: formData });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.detail || "Upload failed.");
+        }
+
+        localStorage.setItem("vps_name", data.visitor_name);
+        localStorage.setItem("vps_pin", data.pin);
+        pinInput.value = data.pin;
+
+        feedback.textContent = "";
+        feedback.className = "alert alert-success";
+        const msg = document.createElement("div");
+        msg.textContent = data.is_returning_visitor
+          ? `Welcome back, ${data.visitor_name}! Uploaded ${data.uploaded_count} photo(s) and queued ${data.returning_history_queued} previous photo(s).`
+          : `Uploaded ${data.uploaded_count} photo(s) for ${data.visitor_name}! Playing on the TV now.`;
+        feedback.appendChild(msg);
+
+        const pinInfo = document.createElement("div");
+        pinInfo.className = "pin-banner";
+        pinInfo.textContent = `Your Visitor PIN: ${data.pin} (keep this to replay or delete your photos later)`;
+        feedback.appendChild(pinInfo);
+        feedback.classList.remove("hidden");
+
+        selectedFiles = [];
+        fileInput.value = "";
+        previews.textContent = "";
+      } catch (err) {
+        showFeedback(feedback, err.message, true);
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Upload & Play Now";
+      }
+    });
+
+    async function loadMyPhotos() {
+      manageFeedback.classList.add("hidden");
+      manageGrid.textContent = "";
+      const name = nameInput.value.trim();
+      const pin = pinInput.value.trim();
+      if (!name || !/^\d{4}$/.test(pin)) {
+        return showFeedback(manageFeedback, "Enter your Name and 4-digit PIN above to load your photos.", true);
+      }
+
+      try {
+        const res = await fetch(`/api/visitor/photos?name=${encodeURIComponent(name)}&pin=${encodeURIComponent(pin)}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Could not load photos.");
+
+        if (!data.photos.length) {
+          return showFeedback(manageFeedback, "No active photos found for this visitor.", false);
+        }
+
+        data.photos.forEach((p) => {
+          const card = document.createElement("div");
+          card.className = "manage-item";
+          const img = document.createElement("img");
+          img.src = p.image_url;
+          img.alt = "Uploaded visitor photo";
+          const btn = document.createElement("button");
+          btn.className = "btn-delete";
+          btn.type = "button";
+          btn.textContent = "Remove";
+          btn.addEventListener("click", async () => {
+            const delRes = await fetch(
+              `/api/photos/${encodeURIComponent(p.photo_id)}?name=${encodeURIComponent(name)}&pin=${encodeURIComponent(pin)}`,
+              { method: "DELETE" }
+            );
+            if (delRes.ok) {
+              card.remove();
+              showFeedback(manageFeedback, "Photo removed from the live slideshow.", false);
+            }
+          });
+          card.appendChild(img);
+          card.appendChild(btn);
+          manageGrid.appendChild(card);
+        });
+      } catch (err) {
+        showFeedback(manageFeedback, err.message, true);
+      }
+    }
+
+    loadMineBtn.addEventListener("click", loadMyPhotos);
+  </script>
+</body>
+</html>
