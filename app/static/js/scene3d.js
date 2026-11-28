@@ -3,9 +3,9 @@
   "use strict";
 
   const PRESETS = {
-    room:   { pos: [2.75, 1.82, 4.35], target: [0, 1.45, -0.2], fov: 46 },
+    room:   { pos: [2.8, 1.9, 4.5],    target: [0, 1.35, 0.2],  fov: 46 },
     front:  { pos: [0, 1.56, 3.8],     target: [0, 1.54, -0.2], fov: 42 },
-    sofa:   { pos: [-0.35, 1.38, 3.1], target: [0, 1.55, -0.2], fov: 44 },
+    sofa:   { pos: [-0.55, 1.52, 2.7], target: [0, 1.54, -0.2], fov: 44 },
     cinema: { pos: [0, 1.58, 2.3],     target: [0, 1.56, -0.2], fov: 36 },
     wide:   { pos: [-3.0, 2.2, 5.1],   target: [0, 1.35, 0.1],  fov: 50 },
   };
@@ -161,7 +161,7 @@
     lampLight.castShadow = true;
     scene.add(lampLight);
 
-    const cobaltBackLight = new THREE.PointLight(0x2440d6, 2.6, 5, 1.7);
+    const cobaltBackLight = new THREE.PointLight(0xc2410c, 2.2, 5, 1.7);
     cobaltBackLight.position.set(0, 1.58, -0.45);
     scene.add(cobaltBackLight);
 
@@ -318,16 +318,16 @@
     }
 
     function drawIdle(urlText) {
-      ctx.fillStyle = "#15161a";
+      ctx.fillStyle = "#1c1917";
       ctx.fillRect(0, 0, 1280, 720);
-      ctx.strokeStyle = "#2440d6";
+      ctx.strokeStyle = "#c2410c";
       ctx.lineWidth = 6;
       ctx.strokeRect(48, 48, 1184, 624);
-      ctx.fillStyle = "#f6f4ef";
+      ctx.fillStyle = "#faf7f2";
       ctx.font = "600 52px Georgia, serif";
       ctx.textAlign = "center";
       ctx.fillText("LumenWall · Home Smart TV", 640, 330);
-      ctx.fillStyle = "#b6b3ac";
+      ctx.fillStyle = "#d6cfc5";
       ctx.font = "400 24px sans-serif";
       ctx.fillText(urlText ? `Open ${urlText} to add photos` : "Waiting for the first photo…", 640, 390);
       tex.needsUpdate = true;
@@ -335,7 +335,7 @@
 
     function drawSlide(imgEl, caption) {
       if (!imgEl || !imgEl.naturalWidth) return;
-      ctx.fillStyle = "#111215";
+      ctx.fillStyle = "#141210";
       ctx.fillRect(0, 0, 1280, 720);
       const pad = 24;
       const scale = Math.min((1280 - pad * 2) / imgEl.naturalWidth, (720 - pad * 2) / imgEl.naturalHeight);
@@ -343,11 +343,11 @@
       const dh = imgEl.naturalHeight * scale;
       ctx.drawImage(imgEl, (1280 - dw) / 2, (720 - dh) / 2, dw, dh);
       if (caption) {
-        ctx.fillStyle = "rgba(21,22,26,0.82)";
+        ctx.fillStyle = "rgba(28,25,23,0.85)";
         ctx.fillRect(pad + 12, 720 - pad - 54, Math.min(460, 48 + caption.length * 14), 42);
-        ctx.fillStyle = "#2440d6";
+        ctx.fillStyle = "#c2410c";
         ctx.fillRect(pad + 12, 720 - pad - 54, 6, 42);
-        ctx.fillStyle = "#f6f4ef";
+        ctx.fillStyle = "#faf7f2";
         ctx.font = "400 22px Georgia, serif";
         ctx.textAlign = "left";
         ctx.fillText(caption, pad + 30, 720 - pad - 25);

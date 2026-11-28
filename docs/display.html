@@ -3,19 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Live Slideshow · LumenWall</title>
+  <title>Live Home TV · LumenWall</title>
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body class="display">
   <header class="site-header">
     <div class="site-header-inner">
       <a class="site-brand" href="index.html">
-        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><polyline points="17 2 12 7 7 2"/></svg>
+        </span>
         <span>LumenWall</span>
       </a>
       <nav class="site-nav" aria-label="Primary">
-        <a class="nav-tab" href="index.html">Upload Photos</a>
-        <a class="nav-tab is-active" href="display.html">Live Slideshow</a>
+        <a class="nav-tab" href="index.html">Home &amp; Upload</a>
+        <a class="nav-tab is-active" href="display.html">Live Home TV</a>
       </nav>
     </div>
   </header>
@@ -25,27 +27,31 @@
       <div id="tv3d-host" class="tv3d-host hidden" aria-hidden="true"></div>
       <img id="slide" class="slide" alt="" hidden>
       <div id="empty" class="empty" hidden>
-        <p class="empty-title">The wall is waiting for its first photo.</p>
+        <p class="empty-title">The Home TV is waiting for its first photo.</p>
         <p class="empty-sub">Open <span id="public-url"></span> in another tab or click <strong>Add Photos</strong> to share one.</p>
-        <a class="btn primary" href="index.html" style="display:inline-flex;align-items:center;margin-top:1.25rem;text-decoration:none;">Add your photo</a>
+        <a class="btn primary" href="index.html" style="margin-top:1.25rem;">Add your photo</a>
       </div>
     </div>
 
     <div class="display-hud">
       <p id="caption" class="caption" aria-live="polite"></p>
       <div class="display-controls" role="toolbar" aria-label="Slideshow controls">
-        <button id="mode3d-btn" class="btn small" type="button">3D Room</button>
-        <button class="btn small cam-btn" data-cam="room" type="button">Room</button>
-        <button class="btn small cam-btn" data-cam="front" type="button">Front</button>
-        <button class="btn small cam-btn" data-cam="sofa" type="button">Sofa</button>
-        <button class="btn small cam-btn" data-cam="cinema" type="button">Cinema</button>
-        <button id="light-btn" class="btn small" type="button">Evening</button>
-        <button id="prev-btn" class="btn small" type="button" title="Previous photo">Prev</button>
-        <button id="pause-btn" class="btn small" type="button" title="Pause or resume (Space)">Pause</button>
-        <button id="next-btn" class="btn small" type="button" title="Next photo">Next</button>
-        <button id="zoom-out-btn" class="btn small" type="button" aria-label="Zoom out">−</button>
-        <button id="zoom-in-btn" class="btn small" type="button" aria-label="Zoom in">+</button>
-        <a class="btn primary small" href="index.html" style="text-decoration:none;margin-top:0;">+ Add Photos</a>
+        <div class="ctrl-group">
+          <button id="mode3d-btn" class="btn small is-on" type="button">3D Room</button>
+          <button class="btn small cam-btn is-on" data-cam="room" type="button">Room</button>
+          <button class="btn small cam-btn" data-cam="front" type="button">Front</button>
+          <button class="btn small cam-btn" data-cam="sofa" type="button">Sofa</button>
+          <button class="btn small cam-btn" data-cam="cinema" type="button">Cinema</button>
+          <button id="light-btn" class="btn small" type="button">Evening</button>
+        </div>
+        <div class="ctrl-group">
+          <button id="prev-btn" class="btn small" type="button" title="Previous photo">Prev</button>
+          <button id="pause-btn" class="btn small" type="button" title="Pause or resume (Space)">Pause</button>
+          <button id="next-btn" class="btn small" type="button" title="Next photo">Next</button>
+          <button id="zoom-out-btn" class="btn small" type="button" aria-label="Zoom out">−</button>
+          <button id="zoom-in-btn" class="btn small" type="button" aria-label="Zoom in">+</button>
+        </div>
+        <a class="btn primary small" href="index.html">+ Add Photos</a>
       </div>
     </div>
     <div class="progress" aria-hidden="true"><div id="progress" class="progress-fill"></div></div>

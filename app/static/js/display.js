@@ -41,7 +41,10 @@
     if (tv3d) {
       use3d = true;
       el.tv3dHost.classList.remove("hidden");
-      if (el.mode3dBtn) el.mode3dBtn.textContent = "2D Frame";
+      if (el.mode3dBtn) {
+        el.mode3dBtn.textContent = "3D Room";
+        el.mode3dBtn.classList.add("is-on");
+      }
     }
   }
 
@@ -76,7 +79,7 @@
     currentId = photo.id;
     const token = ++loadToken;
     el.empty.hidden = true;
-    el.slide.hidden = false;
+    el.slide.hidden = use3d;
     el.slide.classList.add("is-fading");
 
     const loader = new Image();
@@ -140,7 +143,9 @@
       use3d = !use3d;
       tv3d.setEnabled(use3d);
       if (el.tv3dHost) el.tv3dHost.classList.toggle("hidden", !use3d);
-      el.mode3dBtn.textContent = use3d ? "2D Frame" : "3D Room";
+      el.mode3dBtn.textContent = use3d ? "3D Room" : "2D Frame";
+      el.mode3dBtn.classList.toggle("is-on", use3d);
+      if (el.slide) el.slide.hidden = use3d || !currentId;
       if (!currentId && el.empty) el.empty.hidden = use3d;
     });
   }
@@ -150,13 +155,19 @@
       if (!tv3d || !use3d) return;
       const day = tv3d.toggleLighting();
       el.lightBtn.textContent = day ? "Daylight" : "Evening";
+      el.lightBtn.classList.toggle("is-on", day);
     });
   }
 
   if (typeof document !== "undefined" && document.querySelectorAll) {
-    document.querySelectorAll(".cam-btn").forEach((btn) => {
+    const camButtons = document.querySelectorAll(".cam-btn");
+    camButtons.forEach((btn) => {
       btn.addEventListener("click", () => {
-        if (tv3d && use3d) tv3d.setCamera(btn.dataset.cam);
+        if (tv3d && use3d) {
+          camButtons.forEach((b) => b.classList.remove("is-on"));
+          btn.classList.add("is-on");
+          tv3d.setCamera(btn.dataset.cam);
+        }
       });
     });
   }

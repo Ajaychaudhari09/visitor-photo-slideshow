@@ -1,65 +1,100 @@
 {% extends "base.html" %}
-{% block title %}Add your photo · LumenWall{% endblock %}
+{% block title %}LumenWall · Share Photos to the Home TV{% endblock %}
 {% block body_class %}visitor{% endblock %}
 {% block content %}
 <main class="page">
-  <header class="page-head">
-    <h1>Add your photo to the wall</h1>
-    <p class="lede">Your photos appear on the display within seconds of uploading. You can remove them at any time.</p>
-  </header>
-
-  <!-- Step 1: name and consent -->
-  <section id="checkin-section" class="panel" hidden aria-labelledby="checkin-title">
-    <h2 id="checkin-title">Who is this?</h2>
-    <form id="checkin-form" novalidate>
-      <label for="name">Your name</label>
-      <input id="name" name="name" type="text" maxlength="40" autocomplete="given-name" required
-             aria-describedby="name-help">
-      <p id="name-help" class="hint">Shown under your photos on the display. Up to 40 characters.</p>
-
-      <label class="consent">
-        <input id="consent" type="checkbox" required>
-        <span>I agree that my photos and my name may be shown on this public display. I can remove them at any time from this page.</span>
-      </label>
-
-      <p id="checkin-error" class="error" role="alert" hidden></p>
-      <button id="checkin-submit" type="submit" class="btn primary">Continue</button>
-    </form>
-  </section>
-
-  <!-- Step 2: uploads -->
-  <section id="upload-section" class="panel" hidden aria-labelledby="upload-title">
-    <div class="row between">
-      <div>
-        <h2 id="upload-title" class="greeting">Hello</h2>
-        <p class="hint" id="count-label"></p>
+  <section class="hero-landing">
+    <div>
+      <span class="hero-eyebrow">Interactive 3D Home Gallery</span>
+      <h1>Add your photo straight to the living room TV.</h1>
+      <p class="lede">Check in with your name, confirm public display consent, and upload photos that play immediately in our interactive 3D home slideshow.</p>
+      <div class="hero-actions">
+        <a class="btn primary" href="#upload-flow">Start Uploading</a>
+        <a class="btn" href="{{ url_for('main.display_page') }}">Open 3D Home TV</a>
       </div>
-      <button id="change-name" type="button" class="btn ghost">Change name</button>
     </div>
-
-    <form id="upload-form" class="dropzone" novalidate>
-      <label for="file-input" class="drop-label">
-        <span class="drop-title">Choose photos</span>
-        <span class="hint">JPG, PNG, or WEBP. Up to <span id="max-mb">5</span> MB each.</span>
-      </label>
-      <input id="file-input" type="file" accept="image/jpeg,image/png,image/webp" multiple>
-    </form>
-
-    <p id="upload-error" class="error" role="alert" hidden></p>
-    <ul id="status-list" class="status-list" aria-live="polite"></ul>
-
-    <h3 class="subhead">Your photos</h3>
-    <p id="empty-own" class="hint" hidden>No photos yet. Choose one above to add it to the wall.</p>
-    <div id="photo-grid" class="grid"></div>
-
-    <div class="row end">
-      <button id="remove-all" type="button" class="btn danger" hidden>Remove all my photos</button>
+    <div class="hero-3d-card">
+      <div id="hero-3d-host" style="width:100%;height:100%;"></div>
+      <span class="hero-3d-badge">Drag to explore the 3D Home Room</span>
     </div>
   </section>
 
-  <p id="loading" class="hint">Loading…</p>
+  <section class="features-strip" aria-label="How it works">
+    <div class="feature-card">
+      <strong>01 · Name &amp; Consent</strong>
+      <span>Every visitor confirms public display permission before uploading.</span>
+    </div>
+    <div class="feature-card">
+      <strong>02 · Instant TV Playback</strong>
+      <span>New uploads jump straight to the 3D Smart TV with kinetic transitions.</span>
+    </div>
+    <div class="feature-card">
+      <strong>03 · Returning Visitors</strong>
+      <span>Your previous photos return to the rotation whenever you visit again.</span>
+    </div>
+  </section>
+
+  <div id="upload-flow">
+    <!-- Step 1: name and consent -->
+    <section id="checkin-section" class="panel" hidden aria-labelledby="checkin-title">
+      <h2 id="checkin-title">Who is sharing today?</h2>
+      <form id="checkin-form" novalidate>
+        <label for="name">Your name</label>
+        <input id="name" name="name" type="text" maxlength="40" autocomplete="given-name" required aria-describedby="name-help" placeholder="e.g. Maya Patel">
+        <p id="name-help" class="hint">Shown under your photos on the TV display. Up to 40 characters.</p>
+
+        <label class="consent">
+          <input id="consent" type="checkbox" required>
+          <span>I agree that my photos and my name may be shown on this public display. I can remove them at any time from this page.</span>
+        </label>
+
+        <p id="checkin-error" class="error" role="alert" hidden></p>
+        <button id="checkin-submit" type="submit" class="btn primary">Continue to Upload</button>
+      </form>
+    </section>
+
+    <!-- Step 2: uploads -->
+    <section id="upload-section" class="panel" hidden aria-labelledby="upload-title">
+      <div class="row between">
+        <div>
+          <h2 id="upload-title" class="greeting">Hello</h2>
+          <p class="hint" id="count-label"></p>
+        </div>
+        <button id="change-name" type="button" class="btn ghost">Change name</button>
+      </div>
+
+      <form id="upload-form" class="dropzone" novalidate>
+        <label for="file-input" class="drop-label">
+          <span class="drop-title">Choose photos to play on the TV</span>
+          <span class="hint">JPG, PNG, or WEBP. Up to <span id="max-mb">5</span> MB each. EXIF &amp; GPS data are stripped automatically.</span>
+        </label>
+        <input id="file-input" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+      </form>
+
+      <p id="upload-error" class="error" role="alert" hidden></p>
+      <ul id="status-list" class="status-list" aria-live="polite"></ul>
+
+      <h3 class="subhead">Your uploaded photos</h3>
+      <p id="empty-own" class="hint" hidden>No photos yet. Choose one above to add it to the wall.</p>
+      <div id="photo-grid" class="grid"></div>
+
+      <div class="row end">
+        <button id="remove-all" type="button" class="btn danger" hidden>Remove all my photos</button>
+      </div>
+    </section>
+
+    <p id="loading" class="hint">Loading…</p>
+  </div>
 </main>
 {% endblock %}
 {% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const host = document.getElementById("hero-3d-host");
+    if (host && window.PhotoWall3D) {
+      window.PhotoWall3D.initDisplayTvScene(host);
+    }
+  });
+</script>
 <script src="{{ url_for('static', filename='js/visitor.js') }}" defer></script>
 {% endblock %}

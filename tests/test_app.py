@@ -312,7 +312,7 @@ def test_unified_site_navigation_and_controls(client):
     display_html = client.get("/display").data
     for page in (visitor_html, display_html):
         assert b"LumenWall" in page
-        assert b"Upload Photos" in page
-        assert b"Live Slideshow" in page
+        assert b"Home &amp; Upload" in page
+        assert b"Live Home TV" in page
     assert b'id="pause-btn"' in display_html
     assert b'id="zoom-in-btn"' in display_html

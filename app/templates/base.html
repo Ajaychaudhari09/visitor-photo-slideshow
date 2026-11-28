@@ -7,16 +7,17 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
 </head>
 <body class="{% block body_class %}{% endblock %}">
-  <div id="ambient-3d" class="ambient-3d" aria-hidden="true"></div>
   <header class="site-header">
     <div class="site-header-inner">
       <a class="site-brand" href="{{ url_for('main.visitor_page') }}">
-        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><polyline points="17 2 12 7 7 2"/></svg>
+        </span>
         <span>LumenWall</span>
       </a>
       <nav class="site-nav" aria-label="Primary">
-        <a class="nav-tab {% if request.path == '/' %}is-active{% endif %}" href="{{ url_for('main.visitor_page') }}">Upload Photos</a>
-        <a class="nav-tab {% if request.path == '/display' %}is-active{% endif %}" href="{{ url_for('main.display_page') }}">Live Slideshow</a>
+        <a class="nav-tab {% if request.path == '/' %}is-active{% endif %}" href="{{ url_for('main.visitor_page') }}">Home &amp; Upload</a>
+        <a class="nav-tab {% if request.path == '/display' %}is-active{% endif %}" href="{{ url_for('main.display_page') }}">Live Home TV</a>
         <a class="nav-tab {% if request.path.startswith('/admin') %}is-active{% endif %}" href="{{ url_for('main.admin') }}">Moderation</a>
       </nav>
     </div>
@@ -24,11 +25,6 @@
   {% block content %}{% endblock %}
   <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
   <script src="{{ url_for('static', filename='js/scene3d.js') }}"></script>
-  <script>
-    if (!document.body.classList.contains("display") && window.PhotoWall3D) {
-      window.PhotoWall3D.initAmbientScrollScene(document.getElementById("ambient-3d"));
-    }
-  </script>
   {% block scripts %}{% endblock %}
 </body>
 </html>
