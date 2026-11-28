@@ -12,6 +12,13 @@ const statusText = document.getElementById("statusText");
 const progressFill = document.getElementById("progressFill");
 const uploadUrlHint = document.getElementById("uploadUrlHint");
 const uploadLinks = document.querySelectorAll("[data-upload-link]");
+const qrBox = document.getElementById("qrBox");
+
+function updateQrCode(url) {
+  if (!qrBox || typeof window.renderQRSvg !== "function") return;
+  qrBox.textContent = "";
+  qrBox.appendChild(window.renderQRSvg(url));
+}
 
 let activeSlideId = null;
 let progressTimer = null;
@@ -121,8 +128,10 @@ async function idbGetAll() {
 }
 
 async function startStaticDemoDisplay() {
+  const demoUrl = new URL("upload.html", window.location.href).href;
   uploadUrlHint.textContent = "Open upload.html in a tab";
   uploadLinks.forEach((a) => a.setAttribute("href", "upload.html"));
+  updateQrCode(demoUrl);
   statusText.textContent = "BROWSER DEMO";
 
   let items = [];
@@ -163,7 +172,9 @@ async function init() {
   try {
     const res = await fetch("/api/slideshow/state", { cache: "no-store" });
     if (res.ok) {
-      uploadUrlHint.textContent = `${window.location.origin}/upload`;
+      const liveUrl = `${window.location.origin}/upload`;
+      uploadUrlHint.textContent = liveUrl;
+      updateQrCode(liveUrl);
       renderState(await res.json());
       connectSseStream();
       return;

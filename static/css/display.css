@@ -37,19 +37,37 @@ html, body {
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
-  border-radius: var(--radius-md);
+  padding: 12px;
+  background-color: var(--tv-matte);
+  border-radius: var(--radius-sm);
   border: 1px solid var(--tv-border);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
   opacity: 0;
-  transition: opacity 0.45s ease;
+  transform: scale(1);
+  transition: opacity 0.55s ease;
 }
 
 .slide-img.visible {
   opacity: 1;
+  animation: kenBurns 8.5s ease-out forwards;
+}
+
+@keyframes kenBurns {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.028);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .slide-img {
     transition: opacity 0.15s ease;
+  }
+  .slide-img.visible {
+    animation: none;
+    transform: none;
   }
 }
 
@@ -64,19 +82,21 @@ html, body {
 
 .idle-label {
   display: inline-block;
-  font-size: 0.85rem;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--tv-muted);
   margin-bottom: 0.85rem;
 }
 
 .idle-card h1 {
-  font-size: clamp(1.85rem, 3.6vw, 2.85rem);
-  font-weight: 700;
-  letter-spacing: -0.025em;
-  line-height: 1.15;
+  font-family: var(--font-serif);
+  font-size: clamp(2.1rem, 4vw, 3.2rem);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
   margin-bottom: 0.9rem;
 }
 
@@ -113,8 +133,10 @@ html, body {
   background-color: var(--tv-surface);
   border: 1px solid var(--tv-border);
   border-radius: 999px;
-  font-size: 0.88rem;
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
 }
 
 .status-dot {
@@ -174,8 +196,10 @@ html, body {
 }
 
 .visitor-name {
-  font-size: 1.2rem;
-  font-weight: 700;
+  font-family: var(--font-serif);
+  font-size: 1.55rem;
+  font-weight: 400;
+  line-height: 1.1;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -185,15 +209,18 @@ html, body {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.86rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
   color: var(--tv-muted);
 }
 
 .tag-chip {
-  padding: 0.12rem 0.5rem;
+  padding: 0.14rem 0.45rem;
   border-radius: 4px;
-  font-size: 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
   font-weight: 700;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   background-color: rgba(255, 255, 255, 0.12);
   color: var(--tv-text);
@@ -203,10 +230,28 @@ html, body {
   display: flex;
   align-items: center;
   gap: 0.9rem;
-  padding: 0.8rem 1.1rem;
+  padding: 0.75rem 1rem;
   background-color: var(--tv-surface);
   border: 1px solid var(--tv-border);
   border-radius: var(--radius-md);
+}
+
+.qr-box {
+  width: 60px;
+  height: 60px;
+  padding: 4px;
+  background-color: #ffffff;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.qr-box svg {
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
 .upload-dock-text {
