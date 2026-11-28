@@ -255,6 +255,12 @@ button:focus-visible,
   background-color: var(--bg-subtle);
 }
 
+.manage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 .alert {
   padding: 0.85rem 1rem;
   border-radius: var(--radius-sm);

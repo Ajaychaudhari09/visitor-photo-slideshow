@@ -372,6 +372,65 @@ async def list_visitor_photos(
     )
 
 
+@app.post("/api/visitor/replay")
+async def replay_visitor_photos(
+    request: Request,
+    name: str = Query(...),
+    pin: Optional[str] = Query(None),
+    x_visitor_pin: Optional[str] = Header(None, alias="X-Visitor-Pin"),
+) -> JSONResponse:
+    client_ip = request.client.host if request.client else "unknown"
+    if not pin_rate_limiter.allow(f"replay:{client_ip}"):
+        raise HTTPException(status_code=429, detail="Too many PIN attempts. Please wait a minute.")
+
+    raw_pin = x_visitor_pin if x_visitor_pin is not None else pin
+    try:
+        _, normalized_name = sanitize_display_name(name)
+        resolved_pin, generated = normalize_or_generate_pin(raw_pin)
+        if generated:
+            raise SecurityValidationError("PIN is required.")
+    except SecurityValidationError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    pin_digest = hash_pin(resolved_pin, settings.visitor_token_pepper)
+    with get_connection(settings.database_path) as conn:
+        visitor = conn.execute(
+            "SELECT id, display_name FROM visitors WHERE normalized_name = ? AND pin_hash = ?",
+            (normalized_name, pin_digest),
+        ).fetchone()
+        if not visitor:
+            raise HTTPException(status_code=404, detail="No matching visitor found for that name and PIN.")
+        rows = conn.execute(
+            """
+            SELECT id, mime_type, width, height, uploaded_at
+            FROM photos
+            WHERE visitor_id = ? AND is_deleted = 0
+            ORDER BY uploaded_at DESC
+            LIMIT ?
+            """,
+            (visitor["id"], settings.max_returning_history_slides),
+        ).fetchall()
+
+    if not rows:
+        raise HTTPException(status_code=404, detail="No active photos found to replay.")
+
+    items = [
+        SlideItem(
+            photo_id=r["id"],
+            visitor_id=visitor["id"],
+            visitor_name=visitor["display_name"],
+            mime_type=r["mime_type"],
+            width=r["width"],
+            height=r["height"],
+            uploaded_at=r["uploaded_at"],
+            is_returning_history=True,
+        )
+        for r in rows
+    ]
+    await scheduler.enqueue_upload([items[0]], items[1:])
+    return JSONResponse({"status": "replaying", "visitor_name": visitor["display_name"], "queued_count": len(items)})
+
+
 @app.delete("/api/photos/{photo_id}")
 async def delete_photo(
     request: Request,

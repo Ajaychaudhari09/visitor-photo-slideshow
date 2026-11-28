@@ -12,6 +12,7 @@ const uploadForm = document.getElementById("uploadForm");
 const submitBtn = document.getElementById("submitBtn");
 const feedback = document.getElementById("feedback");
 const loadMineBtn = document.getElementById("loadMineBtn");
+const replayMineBtn = document.getElementById("replayMineBtn");
 const manageGrid = document.getElementById("manageGrid");
 const manageFeedback = document.getElementById("manageFeedback");
 const tvLink = document.getElementById("tvLink");
@@ -312,6 +313,34 @@ async function loadMyPhotos() {
 }
 
 loadMineBtn.addEventListener("click", loadMyPhotos);
+
+if (replayMineBtn) {
+  replayMineBtn.addEventListener("click", async () => {
+    manageFeedback.classList.add("hidden");
+    const name = nameInput.value.trim();
+    const pin = pinInput.value.trim();
+    if (!name || !/^\d{4}$/.test(pin)) {
+      return showFeedback(manageFeedback, "Enter your Name and 4-digit PIN above to replay your photos on TV.", true);
+    }
+    try {
+      const hasApi = await detectBackend();
+      if (hasApi) {
+        const res = await fetch(`/api/visitor/replay?name=${encodeURIComponent(name)}`, {
+          method: "POST",
+          headers: { "X-Visitor-Pin": pin },
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Could not replay photos.");
+        showFeedback(manageFeedback, `Queued ${data.queued_count} of your photo(s) to play on the Smart TV now.`, false);
+      } else if (channel) {
+        channel.postMessage({ type: "refresh" });
+        showFeedback(manageFeedback, "Refreshed the browser demo display.", false);
+      }
+    } catch (err) {
+      showFeedback(manageFeedback, err.message, true);
+    }
+  });
+}
 
 // Ensure TV link works cleanly both on FastAPI (/display) and GitHub Pages (display.html)
 detectBackend().then((hasApi) => {
