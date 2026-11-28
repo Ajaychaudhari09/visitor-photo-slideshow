@@ -189,7 +189,7 @@
       ctx.fillStyle = "#f5f4f0";
       ctx.font = "600 52px Georgia, serif";
       ctx.textAlign = "center";
-      ctx.fillText("Photo Wall · Live Display", 640, 330);
+      ctx.fillText("LumenWall · Live Display", 640, 330);
       ctx.fillStyle = "#b6b3ac";
       ctx.font = "400 24px sans-serif";
       ctx.fillText(urlText ? `Open ${urlText} to add photos` : "Waiting for the first photo…", 640, 390);

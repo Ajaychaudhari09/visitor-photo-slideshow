@@ -1,10 +1,11 @@
-/* Visitor pages: a gallery-label feel. Serif headings, sans body, one cobalt accent. */
+/* LumenWall 60-30-10 Color Theory: 60% Alabaster #F6F4EF, 30% Obsidian #15161A, 10% Cobalt #2440D6 */
 :root {
-  --paper: #f5f4f0;
-  --ink: #161616;
-  --muted: #5b5f66;
-  --rule: #d6d5cf;
+  --paper: #f6f4ef;
+  --ink: #15161a;
+  --muted: #555963;
+  --rule: #ddd9d0;
   --accent: #2440d6;
+  --accent-hover: #1b33b0;
   --accent-ink: #ffffff;
   --danger: #a3271c;
   --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
