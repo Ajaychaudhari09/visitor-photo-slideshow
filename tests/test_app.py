@@ -174,6 +174,35 @@ class VisitorSlideshowTests(unittest.TestCase):
             self.assertNotIn("<style", content, f"Inline <style> found in {html_file}")
             self.assertNotIn("<script>", content, f"Inline <script> found in {html_file}")
 
+    def test_09_pin_header_auth_and_rate_limit(self):
+        img = make_test_image("JPEG")
+        r = self.client.post(
+            "/api/upload",
+            data={"name": "HeaderUser", "pin": "2468", "consent": "true"},
+            files={"files": ("hdr.jpg", img, "image/jpeg")},
+        )
+        self.assertEqual(r.status_code, 201)
+        photo_id = r.json()["uploaded_photos"][0]["photo_id"]
+
+        # Header-based PIN auth succeeds without leaking PIN in URL
+        listed = self.client.get("/api/visitor/photos?name=HeaderUser", headers={"X-Visitor-Pin": "2468"})
+        self.assertEqual(listed.status_code, 200)
+        self.assertEqual(len(listed.json()["photos"]), 1)
+
+        # Repeated wrong PIN attempts trigger 429 rate limit
+        statuses = [
+            self.client.get("/api/visitor/photos?name=HeaderUser", headers={"X-Visitor-Pin": "9999"}).status_code
+            for _ in range(16)
+        ]
+        self.assertIn(429, statuses)
+
+    def test_10_security_headers_present(self):
+        res = self.client.get("/display")
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.headers.get("x-content-type-options"), "nosniff")
+        self.assertEqual(res.headers.get("x-frame-options"), "SAMEORIGIN")
+        self.assertEqual(res.headers.get("referrer-policy"), "strict-origin-when-cross-origin")
+
 
 if __name__ == "__main__":
     unittest.main()
