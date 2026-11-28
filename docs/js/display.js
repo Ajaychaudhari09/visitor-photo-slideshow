@@ -22,6 +22,23 @@ function updateQrCode(url) {
 
 let activeSlideId = null;
 let progressTimer = null;
+let isPaused = false;
+let liveMode = false;
+
+function handleDisplayKeydown(e) {
+  if (e.code === "Space") {
+    e.preventDefault();
+    isPaused = !isPaused;
+    statusText.textContent = isPaused ? "PAUSED" : (liveMode ? "LIVE" : "BROWSER DEMO");
+  } else if (e.code === "ArrowRight" && liveMode) {
+    fetch("/api/slideshow/next", { method: "POST" }).catch(() => {});
+  } else if (e.key === "i" || e.key === "I") {
+    const hud = document.querySelector(".hud-bottom");
+    if (hud) hud.classList.toggle("hidden");
+  }
+}
+
+document.addEventListener("keydown", handleDisplayKeydown);
 
 function formatRelativeTime(isoString) {
   if (!isoString) return "Just now";
@@ -172,6 +189,7 @@ async function init() {
   try {
     const res = await fetch("/api/slideshow/state", { cache: "no-store" });
     if (res.ok) {
+      liveMode = true;
       const liveUrl = `${window.location.origin}/upload`;
       uploadUrlHint.textContent = liveUrl;
       updateQrCode(liveUrl);
