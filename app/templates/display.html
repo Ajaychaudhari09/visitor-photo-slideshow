@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Photo Wall · Display{% endblock %}
+{% block body_class %}display{% endblock %}
+{% block content %}
+<main class="stage" id="stage">
+  <div class="stage-mat">
+    <img id="slide" class="slide" alt="" hidden>
+    <div id="empty" class="empty" hidden>
+      <p class="empty-title">The wall is waiting for its first photo.</p>
+      <p class="empty-sub">Open <span id="public-url"></span> on your phone or click <strong>Add Photos</strong> to share one.</p>
+      <a class="btn primary" href="{{ url_for('main.visitor_page') }}" style="display:inline-flex;align-items:center;margin-top:1.25rem;text-decoration:none;">Add your photo</a>
+    </div>
+  </div>
+
+  <div class="display-hud">
+    <p id="caption" class="caption" aria-live="polite"></p>
+    <div class="display-controls" role="toolbar" aria-label="Slideshow controls">
+      <button id="prev-btn" class="btn small" type="button" title="Previous photo">Prev</button>
+      <button id="pause-btn" class="btn small" type="button" title="Pause or resume (Space)">Pause</button>
+      <button id="next-btn" class="btn small" type="button" title="Next photo">Next</button>
+      <button id="zoom-out-btn" class="btn small" type="button" aria-label="Zoom out">−</button>
+      <button id="zoom-in-btn" class="btn small" type="button" aria-label="Zoom in">+</button>
+      <a class="btn primary small" href="{{ url_for('main.visitor_page') }}" style="text-decoration:none;margin-top:0;">+ Add Photos</a>
+    </div>
+  </div>
+  <div class="progress" aria-hidden="true"><div id="progress" class="progress-fill"></div></div>
+</main>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/display.js') }}" defer></script>
+{% endblock %}

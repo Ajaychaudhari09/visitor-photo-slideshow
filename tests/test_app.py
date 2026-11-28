@@ -1,227 +1,318 @@
 import io
 import os
-import tempfile
-import unittest
-from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
+import threading
 
-from fastapi.testclient import TestClient
 from PIL import Image
 
-# Configure isolated test environment before importing app
-_TMP_DIR = tempfile.TemporaryDirectory()
-os.environ["DATABASE_PATH"] = str(Path(_TMP_DIR.name) / "test_slideshow.db")
-os.environ["UPLOAD_DIR"] = str(Path(_TMP_DIR.name) / "uploads")
-os.environ["UPLOAD_RATE_LIMIT_PER_MINUTE"] = "200"
-os.environ["VISITOR_TOKEN_PEPPER"] = "test-pepper-12345"
-
-from app.main import app  # noqa: E402
+from conftest import check_in, make_jpeg_with_exif, make_png, upload
 
 
-def make_test_image(fmt: str = "JPEG", color=(245, 158, 11), with_exif: bool = False) -> bytes:
-    img = Image.new("RGB", (120, 80), color=color)
+# ---------- check-in and consent ----------
+
+def test_check_in_requires_consent(client):
+    resp = check_in(client, consent=False)
+    assert resp.status_code == 400
+    assert "agree" in resp.get_json()["error"].lower()
+
+
+def test_check_in_requires_a_name(client):
+    assert check_in(client, name="   ").status_code == 400
+    assert check_in(client, name="x" * 41).status_code == 400
+
+
+def test_first_visit_sets_httponly_cookie_and_is_not_returning(client):
+    resp = check_in(client, name="  Asha  ")
+    assert resp.status_code == 200
+    body = resp.get_json()
+    assert body["visitor"] == {"name": "Asha", "returning": False}
+    cookie = resp.headers.get("Set-Cookie", "")
+    assert "visitor_token=" in cookie
+    assert "HttpOnly" in cookie
+    assert "SameSite=Lax" in cookie
+
+
+def test_returning_visitor_is_recognised_and_sees_previous_photos(client):
+    check_in(client, name="Asha")
+    assert upload(client, make_png()).status_code == 201
+
+    resp = check_in(client, name="Asha")
+    body = resp.get_json()
+    assert body["visitor"]["returning"] is True
+    assert len(body["photos"]) == 1
+
+
+def test_a_different_browser_is_a_new_visitor(client, app):
+    check_in(client, name="Asha")
+    other = app.test_client()
+    body = check_in(other, name="Asha").get_json()
+    assert body["visitor"]["returning"] is False
+    assert body["photos"] == []
+
+
+# ---------- upload validation ----------
+
+def test_valid_png_is_accepted(client):
+    check_in(client)
+    resp = upload(client, make_png())
+    assert resp.status_code == 201
+    assert resp.get_json()["photo"]["url"].startswith("/media/")
+
+
+def test_upload_requires_check_in(client):
+    resp = upload(client, make_png())
+    assert resp.status_code == 401
+
+
+def test_text_file_renamed_to_png_is_rejected(client):
+    check_in(client)
+    resp = upload(client, b"this is not an image at all", filename="photo.png")
+    assert resp.status_code == 400
+    assert "not a valid" in resp.get_json()["error"]
+
+
+def test_extension_must_match_real_format(client):
+    check_in(client)
+    resp = upload(client, make_png(), filename="photo.jpg")
+    assert resp.status_code == 400
+    assert "does not match" in resp.get_json()["error"]
+
+
+def test_empty_file_is_rejected(client):
+    check_in(client)
+    assert upload(client, b"").status_code == 400
+
+
+def test_oversize_file_is_rejected_before_decoding(client):
+    check_in(client)
+    too_big = b"\x00" * (1024 * 1024 + 10)  # limit is 1 MB in the test config
+    resp = upload(client, too_big)
+    assert resp.status_code == 413
+    assert "1 MB" in resp.get_json()["error"]
+
+
+def test_unsupported_format_is_rejected(client):
+    check_in(client)
     buf = io.BytesIO()
-    if with_exif and fmt == "JPEG":
-        exif = img.getexif()
-        exif[0x010F] = "TestCameraMake"  # Make tag
-        exif[0x0131] = "SecretGPSDevice"  # Software tag
-        img.save(buf, format="JPEG", exif=exif.tobytes())
-    else:
-        img.save(buf, format=fmt)
-    return buf.getvalue()
+    Image.new("RGB", (8, 8), (1, 2, 3)).save(buf, "GIF")
+    resp = upload(client, buf.getvalue(), filename="photo.gif")
+    assert resp.status_code == 400
 
 
-class VisitorSlideshowTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls._ctx = TestClient(app)
-        cls.client = cls._ctx.__enter__()
+# ---------- privacy ----------
 
-    @classmethod
-    def tearDownClass(cls):
-        cls._ctx.__exit__(None, None, None)
-        _TMP_DIR.cleanup()
+def test_exif_metadata_is_stripped_from_stored_photo(client):
+    check_in(client)
+    resp = upload(client, make_jpeg_with_exif(), filename="holiday.jpg")
+    assert resp.status_code == 201
+    photo_id = resp.get_json()["photo"]["id"]
 
-    def test_01_consent_required(self):
-        img = make_test_image()
-        res = self.client.post(
-            "/api/upload",
-            data={"name": "Alice", "consent": "false"},
-            files={"files": ("photo.jpg", img, "image/jpeg")},
-        )
-        self.assertEqual(res.status_code, 400)
-        self.assertIn("consent", res.json()["detail"].lower())
-
-    def test_02_magic_bytes_rejects_spoofed_file(self):
-        fake_jpg = b"<?php echo 'hacked'; ?>"
-        res = self.client.post(
-            "/api/upload",
-            data={"name": "Mallory", "consent": "true"},
-            files={"files": ("evil.jpg", fake_jpg, "image/jpeg")},
-        )
-        self.assertEqual(res.status_code, 400)
-        self.assertIn("unsupported", res.json()["detail"].lower())
-
-    def test_03_exif_metadata_stripped_on_save(self):
-        img_with_exif = make_test_image("JPEG", with_exif=True)
-        res = self.client.post(
-            "/api/upload",
-            data={"name": "PrivacyGuest", "pin": "1111", "consent": "true"},
-            files={"files": ("camera.jpg", img_with_exif, "image/jpeg")},
-        )
-        self.assertEqual(res.status_code, 201)
-        photo_id = res.json()["uploaded_photos"][0]["photo_id"]
-
-        img_res = self.client.get(f"/api/photos/{photo_id}")
-        self.assertEqual(img_res.status_code, 200)
-        saved_img = Image.open(io.BytesIO(img_res.content))
-        self.assertEqual(len(saved_img.getexif()), 0)
-
-    def test_04_returning_visitor_vs_same_name_stranger(self):
-        img1 = make_test_image("PNG", color=(10, 20, 30))
-        img2 = make_test_image("PNG", color=(40, 50, 60))
-        img3 = make_test_image("PNG", color=(70, 80, 90))
-
-        # First visit by Alex (PIN 2222)
-        r1 = self.client.post(
-            "/api/upload",
-            data={"name": "Alex", "pin": "2222", "consent": "true"},
-            files={"files": ("a1.png", img1, "image/png")},
-        )
-        self.assertEqual(r1.status_code, 201)
-        self.assertFalse(r1.json()["is_returning_visitor"])
-
-        # Different Alex (PIN 9999) should NOT be treated as returning
-        r2 = self.client.post(
-            "/api/upload",
-            data={"name": "Alex", "pin": "9999", "consent": "true"},
-            files={"files": ("a2.png", img2, "image/png")},
-        )
-        self.assertEqual(r2.status_code, 201)
-        self.assertFalse(r2.json()["is_returning_visitor"])
-        self.assertEqual(r2.json()["returning_history_queued"], 0)
-
-        # Returning Alex (PIN 2222) gets previous photo queued
-        r3 = self.client.post(
-            "/api/upload",
-            data={"name": "Alex", "pin": "2222", "consent": "true"},
-            files={"files": ("a3.png", img3, "image/png")},
-        )
-        self.assertEqual(r3.status_code, 201)
-        self.assertTrue(r3.json()["is_returning_visitor"])
-        self.assertEqual(r3.json()["returning_history_queued"], 1)
-
-    def test_05_concurrent_uploads_no_drops(self):
-        def do_upload(idx: int):
-            img = make_test_image("WEBP", color=(idx * 20 % 255, 100, 150))
-            return self.client.post(
-                "/api/upload",
-                data={"name": f"ConcurrentUser{idx}", "pin": f"{3000 + idx:04d}", "consent": "true"},
-                files={"files": (f"c{idx}.webp", img, "image/webp")},
-            )
-
-        with ThreadPoolExecutor(max_workers=8) as pool:
-            results = list(pool.map(do_upload, range(8)))
-
-        for res in results:
-            self.assertEqual(res.status_code, 201)
-
-    def test_06_takedown_requires_owner_pin(self):
-        img = make_test_image("JPEG")
-        r = self.client.post(
-            "/api/upload",
-            data={"name": "Owner", "pin": "4321", "consent": "true"},
-            files={"files": ("own.jpg", img, "image/jpeg")},
-        )
-        photo_id = r.json()["uploaded_photos"][0]["photo_id"]
-
-        wrong = self.client.delete(f"/api/photos/{photo_id}?name=Owner&pin=0000")
-        self.assertEqual(wrong.status_code, 403)
-
-        right = self.client.delete(f"/api/photos/{photo_id}?name=Owner&pin=4321")
-        self.assertEqual(right.status_code, 200)
-
-        after = self.client.get(f"/api/photos/{photo_id}")
-        self.assertEqual(after.status_code, 404)
+    media = client.get(f"/media/{photo_id}")
+    assert media.status_code == 200
+    assert b"SecretCameraMake" not in media.data
+    assert len(Image.open(io.BytesIO(media.data)).getexif()) == 0
 
 
-
-    def test_07_file_size_over_10mb_rejected(self):
-        oversized = b"\xff\xd8\xff" + (b"0" * (10 * 1024 * 1024 + 64))
-        res = self.client.post(
-            "/api/upload",
-            data={"name": "BigFileGuest", "consent": "true"},
-            files={"files": ("huge.jpg", oversized, "image/jpeg")},
-        )
-        self.assertEqual(res.status_code, 400)
-        self.assertIn("10 mb", res.json()["detail"].lower())
-
-    def test_08_separate_html_css_js_served(self):
-        for path in [
-            "/upload",
-            "/display",
-            "/static/css/tokens.css",
-            "/static/css/upload.css",
-            "/static/css/display.css",
-            "/static/js/upload.js",
-            "/static/js/display.js",
-        ]:
-            res = self.client.get(path)
-            self.assertEqual(res.status_code, 200, f"Failed to serve {path}")
-
-        for html_file in ["static/upload.html", "static/display.html", "docs/index.html"]:
-            content = Path(html_file).read_text(encoding="utf-8").lower()
-            self.assertNotIn("<style", content, f"Inline <style> found in {html_file}")
-            self.assertNotIn("<script>", content, f"Inline <script> found in {html_file}")
-
-    def test_09_pin_header_auth_and_rate_limit(self):
-        img = make_test_image("JPEG")
-        r = self.client.post(
-            "/api/upload",
-            data={"name": "HeaderUser", "pin": "2468", "consent": "true"},
-            files={"files": ("hdr.jpg", img, "image/jpeg")},
-        )
-        self.assertEqual(r.status_code, 201)
-        photo_id = r.json()["uploaded_photos"][0]["photo_id"]
-
-        # Header-based PIN auth succeeds without leaking PIN in URL
-        listed = self.client.get("/api/visitor/photos?name=HeaderUser", headers={"X-Visitor-Pin": "2468"})
-        self.assertEqual(listed.status_code, 200)
-        self.assertEqual(len(listed.json()["photos"]), 1)
-
-        # Repeated wrong PIN attempts trigger 429 rate limit
-        statuses = [
-            self.client.get("/api/visitor/photos?name=HeaderUser", headers={"X-Visitor-Pin": "9999"}).status_code
-            for _ in range(16)
-        ]
-        self.assertIn(429, statuses)
-
-    def test_10_security_headers_present(self):
-        res = self.client.get("/display")
-        self.assertEqual(res.status_code, 200)
-        self.assertEqual(res.headers.get("x-content-type-options"), "nosniff")
-        self.assertEqual(res.headers.get("x-frame-options"), "SAMEORIGIN")
-        self.assertEqual(res.headers.get("referrer-policy"), "strict-origin-when-cross-origin")
-
-    def test_11_returning_visitor_on_demand_replay(self):
-        img = make_test_image("PNG")
-        r = self.client.post(
-            "/api/upload",
-            data={"name": "ReplayGuest", "pin": "1357", "consent": "true"},
-            files={"files": ("rep.png", img, "image/png")},
-        )
-        self.assertEqual(r.status_code, 201)
-
-        replay = self.client.post("/api/visitor/replay?name=ReplayGuest", headers={"X-Visitor-Pin": "1357"})
-        self.assertEqual(replay.status_code, 200)
-        self.assertEqual(replay.json()["status"], "replaying")
-        self.assertEqual(replay.json()["queued_count"], 1)
-
-    def test_12_3d_tv_and_qr_assets_served(self):
-        for asset in ["/static/js/qr.js", "/static/js/tv3d.js"]:
-            res = self.client.get(asset)
-            self.assertEqual(res.status_code, 200, f"Failed to serve {asset}")
+def test_media_response_is_marked_nosniff(client):
+    check_in(client)
+    photo_id = upload(client, make_png()).get_json()["photo"]["id"]
+    assert client.get(f"/media/{photo_id}").headers["X-Content-Type-Options"] == "nosniff"
 
 
-if __name__ == "__main__":
-    unittest.main()
+def test_large_images_are_resized_to_max_dimension(client, app):
+    app.config["MAX_DIMENSION"] = 100
+    check_in(client)
+    buf = io.BytesIO()
+    Image.new("RGB", (400, 200), (9, 9, 9)).save(buf, "PNG")
+    resp = upload(client, buf.getvalue())
+    assert resp.status_code == 201
+    photo = resp.get_json()["photo"]
+    stored = Image.open(io.BytesIO(client.get(photo["url"]).data))
+    assert max(stored.size) == 100
+
+
+# ---------- limits and concurrency ----------
+
+def test_per_visitor_limit_is_enforced(client):
+    check_in(client)  # the test config allows 3 photos per visitor
+    for _ in range(3):
+        assert upload(client, make_png()).status_code == 201
+    resp = upload(client, make_png())
+    assert resp.status_code == 409
+    assert "up to 3" in resp.get_json()["error"]
+
+
+def test_simultaneous_uploads_cannot_exceed_the_limit(client, app):
+    body = check_in(client).get_json()
+    token = client.get_cookie("visitor_token").value
+    png = make_png()
+    results = []
+    lock = threading.Lock()
+
+    def worker():
+        c = app.test_client()
+        c.set_cookie("visitor_token", token)
+        status = upload(c, png).status_code
+        with lock:
+            results.append(status)
+
+    threads = [threading.Thread(target=worker) for _ in range(8)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+    assert results.count(201) == 3, results
+    assert results.count(409) == 5, results
+    # Rejected uploads must not leave orphan files behind.
+    files = os.listdir(app.config["UPLOAD_DIR"])
+    assert len(files) == 3
+    assert body["visitor"]["name"] == "Asha"
+
+
+def test_several_visitors_can_upload_at_the_same_time(app):
+    visitors = [app.test_client() for _ in range(4)]
+    for i, c in enumerate(visitors):
+        check_in(c, name=f"Visitor {i}")
+    results = []
+    lock = threading.Lock()
+
+    def worker(c, index):
+        status = upload(c, make_png(color=(index * 40, 0, 0))).status_code
+        with lock:
+            results.append(status)
+
+    threads = [threading.Thread(target=worker, args=(c, i)) for i, c in enumerate(visitors)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert results == [201] * 4
+
+
+# ---------- removing photos ----------
+
+def test_visitor_can_remove_one_photo(client, app):
+    check_in(client)
+    photo_id = upload(client, make_png()).get_json()["photo"]["id"]
+    assert client.delete(f"/api/photos/{photo_id}").status_code == 200
+    assert client.get(f"/media/{photo_id}").status_code == 404
+    assert os.listdir(app.config["UPLOAD_DIR"]) == []
+
+
+def test_visitor_cannot_remove_someone_elses_photo(client, app):
+    check_in(client, name="Asha")
+    photo_id = upload(client, make_png()).get_json()["photo"]["id"]
+    other = app.test_client()
+    check_in(other, name="Ben")
+    assert other.delete(f"/api/photos/{photo_id}").status_code == 404
+    assert client.get(f"/media/{photo_id}").status_code == 200
+
+
+def test_visitor_can_remove_all_their_photos(client):
+    check_in(client)
+    upload(client, make_png())
+    upload(client, make_png(color=(1, 1, 1)))
+    resp = client.delete("/api/me/photos")
+    assert resp.get_json()["removed"] == 2
+    assert client.get("/api/me").get_json()["photos"] == []
+
+
+# ---------- slideshow API ----------
+
+def test_slideshow_lists_photos_in_upload_order_with_timing(client):
+    check_in(client, name="Asha")
+    first = upload(client, make_png()).get_json()["photo"]["id"]
+    second = upload(client, make_png(color=(0, 0, 200))).get_json()["photo"]["id"]
+
+    body = client.get("/api/slideshow").get_json()
+    assert body["slide_seconds"] == 8
+    assert body["public_url"] == "http://test.local"
+    assert [p["id"] for p in body["photos"]] == [first, second]
+    assert body["photos"][0]["visitor_name"] == "Asha"
+
+
+def test_slideshow_excludes_removed_photos(client):
+    check_in(client)
+    photo_id = upload(client, make_png()).get_json()["photo"]["id"]
+    client.delete(f"/api/photos/{photo_id}")
+    assert client.get("/api/slideshow").get_json()["photos"] == []
+
+
+def test_slideshow_hides_visitor_names_when_configured(client, app):
+    app.config["SHOW_NAMES_ON_DISPLAY"] = False
+    check_in(client, name="Asha")
+    upload(client, make_png())
+    assert client.get("/api/slideshow").get_json()["photos"][0]["visitor_name"] is None
+
+
+def test_retention_removes_expired_photos(client, app):
+    check_in(client)
+    upload(client, make_png())
+    app.config["PHOTO_RETENTION_DAYS"] = 0
+    assert client.get("/api/slideshow").get_json()["photos"] == []
+    assert os.listdir(app.config["UPLOAD_DIR"]) == []
+
+
+def test_returning_visitor_activity_moves_their_photos_forward(client, app):
+    check_in(client, name="Asha")
+    upload(client, make_png())
+    before = client.get("/api/slideshow").get_json()["photos"][0]["visitor_active_at"]
+    check_in(client, name="Asha")  # a returning check-in updates last activity
+    after = client.get("/api/slideshow").get_json()["photos"][0]["visitor_active_at"]
+    assert after > before
+
+
+# ---------- pages ----------
+
+def test_visitor_and_display_pages_render(client):
+    visitor = client.get("/")
+    display = client.get("/display")
+    assert visitor.status_code == 200 and b"Add your photo" in visitor.data
+    assert display.status_code == 200 and b'id="slide"' in display.data
+
+
+def test_api_responses_are_not_cached(client):
+    assert client.get("/api/slideshow").headers["Cache-Control"] == "no-store"
+
+
+# ---------- admin moderation ----------
+
+def test_admin_page_asks_for_login(client):
+    assert b"Admin password" in client.get("/admin").data
+
+
+def test_admin_remove_needs_a_session(client):
+    check_in(client)
+    photo_id = upload(client, make_png()).get_json()["photo"]["id"]
+    assert client.post(f"/admin/photos/{photo_id}/remove").status_code == 403
+
+
+def test_admin_wrong_password_is_refused(client):
+    resp = client.post("/admin/login", data={"password": "nope"})
+    assert b"not correct" in resp.data
+    assert client.get("/admin").data.count(b"Admin password") == 1
+
+
+def test_admin_can_remove_a_photo_from_the_wall(client, app):
+    check_in(client, name="Asha")
+    photo_id = upload(client, make_png()).get_json()["photo"]["id"]
+
+    admin = app.test_client()
+    resp = admin.post("/admin/login", data={"password": "test-admin-pass"})
+    assert resp.status_code == 302
+
+    assert admin.post(f"/admin/photos/{photo_id}/remove").status_code == 302
+    assert client.get("/api/slideshow").get_json()["photos"] == []
+    assert client.get(f"/media/{photo_id}").status_code == 404
+    assert b"Removed" in admin.get("/admin").data
+
+
+def test_unified_site_navigation_and_controls(client):
+    visitor_html = client.get("/").data
+    display_html = client.get("/display").data
+    for page in (visitor_html, display_html):
+        assert b"Photo Wall" in page
+        assert b"Upload Photos" in page
+        assert b"Live Slideshow" in page
+    assert b'id="pause-btn"' in display_html
+    assert b'id="zoom-in-btn"' in display_html

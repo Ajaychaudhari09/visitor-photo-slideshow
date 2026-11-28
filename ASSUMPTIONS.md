@@ -1,47 +1,57 @@
-# Assumptions & Requirement Gap Decisions
+# Assumptions
 
-Every ambiguity in the assignment brief was resolved explicitly below before writing application code.
+The brief left many details open. Each gap I filled is listed below with the choice made and the reason.
 
----
+## Visitor identity
 
-## 1. Returning Visitor Identification
-- **Gap:** The prompt states *"Each visitor is asked for their name and photos"* and *"If the person is visiting again, the slideshow also plays their previous photos"*, without specifying how to distinguish two different people who share the same name (e.g., two visitors named "Alex").
-- **Assumption:** Visitors enter their **Display Name** plus an optional **4-digit Visitor PIN** (or are issued a local browser/device token + short PIN on their first visit).
-  - *Identity key:* `normalized_name` (lowercased, trimmed) + `SHA-256(pin + VISITOR_TOKEN_PEPPER)`.
-  - If a visitor leaves the PIN blank on their first visit, the server generates a memorable 4-digit PIN and returns it on-screen (and stores a signed visitor cookie/token in `localStorage`) so they can reuse it on future visits.
-- **Why this option:** Names alone cause collisions and privacy leaks (showing Stranger A's photos to Stranger B). Requiring full account registration/passwords adds friction at a physical kiosk or event; a name + 4-digit PIN balances usability and identity isolation.
+| # | Gap | Choice | Why |
+|---|-----|--------|-----|
+| A1 | How is a returning visitor identified? | A random token stored in an HttpOnly cookie. Only its SHA-256 hash is stored on the server. | Names are not unique and can be typed by anyone. A cookie ties the visit to one browser without asking for an account. |
+| A2 | What if the same person visits from a different phone? | They are treated as a new visitor. | Recovering identity across devices needs an email or account, which the brief does not ask for. Limitation accepted. |
+| A3 | Can someone claim another person's name? | Names are display labels only. Possession of a cookie is what grants access to a visitor's photos. Anyone can type any name, so names are not verified. | Verifying names would need accounts. Moderation (A17) covers abuse. |
+| A4 | How long does a visitor stay recognised? | 90 days (`VISITOR_COOKIE_DAYS`). | Long enough for an event series or repeat visits, short enough to limit a shared device's exposure. |
 
-## 2. Privacy, Consent & Public Display Safety
-- **Gap:** Photos of people are displayed publicly on a Smart TV, but no consent mechanism, metadata policy, or takedown rule is specified.
-- **Assumption:**
-  1. **Explicit Consent Gate:** The upload form requires an unchecked-by-default consent checkbox (*"I confirm I have permission to share these photos and consent to their public display on the venue slideshow"*). The backend rejects any upload where `consent !== true` (`400 Bad Request`).
-  2. **EXIF/GPS Stripping:** All uploaded images are re-encoded/stripped of EXIF metadata (camera serial, GPS coordinates, timestamps) via Pillow before saving to disk.
-  3. **Takedown / Withdrawal:** Returning visitors (authenticated with their name + PIN) can view and delete their own previously uploaded photos, immediately removing them from the active slideshow queue.
-- **Why this option:** Public displays create real privacy risk if GPS/EXIF data leaks or if photos are uploaded without affirmative consent.
+## Privacy and consent
 
-## 3. Slide Duration & Immediate Playback Timing
-- **Gap:** *"As soon as an upload completes, the photo plays in a slideshow for a specific duration"* does not specify the exact duration or what happens if a slide is currently mid-display.
-- **Assumption:**
-  - Default slide duration is **8 seconds** (`SLIDE_DURATION_SECONDS=8`, configurable via `.env`).
-  - When a new upload completes, it is placed at the **front of the priority queue** and pushed immediately to `/display` via **Server-Sent Events (SSE)**. The display finishes at most the remaining transition (or interrupts immediately after a 500ms crossfade) to show the newly uploaded photo so the visitor gets instant visual confirmation.
-- **Why this option:** Visitors standing in front of a TV expect near-instant feedback after tapping "Upload"; 8 seconds is long enough to appreciate a photo without stalling a busy queue.
+| # | Gap | Choice | Why |
+|---|-----|--------|-----|
+| A5 | How is consent given? | A required checkbox at every check-in: "I agree that my photos and my name may be shown on this public display." | Photos of people are displayed publicly. Consent must be explicit, and asking on each check-in means a shared device cannot be checked in silently. |
+| A6 | Is consent recorded? | Yes, the time of the last consent is stored with the visitor. | Gives the owner an audit trail if a complaint arrives. |
+| A7 | Are visitor names shown? | Yes by default, under each photo. Set `SHOW_NAMES_ON_DISPLAY=false` to hide them. | The brief asks for names. The consent text states that names are shown, and the owner can turn this off. |
+| A8 | Can a visitor remove their photos? | Yes. One photo or all of them, at any time, from the visitor page. Files are deleted from disk immediately. | Consent can be withdrawn, and the GDPR-style "right to erasure" is a sensible default even outside the EU. |
+| A9 | Are photos moderated before they show? | No. Photos go live as soon as the upload completes. An admin can remove any photo after the fact. | The brief requires that a photo plays as soon as its upload completes. Pre-approval would contradict that. Risk accepted and documented. |
+| A10 | Are photos kept forever? | No. Photos older than 30 days (`PHOTO_RETENTION_DAYS`) are removed from the wall and deleted from disk. | Data minimisation. The retention period is configurable. |
+| A11 | Are metadata (GPS, camera model) kept? | No. Every photo is re-encoded, which removes EXIF metadata. Rotation is applied first so photos stay upright. | Phone photos often contain GPS coordinates. Showing them publicly would leak where a visitor was. |
+| A12 | Are children allowed? | The app does not check age. The consent text asks the visitor to agree, and the venue is responsible for applying its own rule (for example, parental consent). | Age verification would need personal data, which goes against the privacy aim. Flagged as a venue responsibility. |
 
-## 4. Returning Visitor Photo Interleaving
-- **Gap:** *"If the person is visiting again, the slideshow also plays their previous photos"* does not specify how many old photos play or in what order.
-- **Assumption:** When a returning visitor uploads *N* new photos, their **new photos play immediately first**, followed by up to **10 of their most recent previous photos** (`MAX_RETURNING_HISTORY_SLIDES=10`) interleaved into the active rotation—so one frequent visitor with 100 old photos cannot monopolize the Smart TV.
-- **Why this option:** Prevents queue starvation for other concurrent visitors while still honoring the returning-visitor experience.
+## Upload rules
 
-## 5. File Validation, Size Limits & Concurrent Uploads
-- **Gap:** No exact file formats, byte limits, or concurrency rules are specified.
-- **Assumption:**
-  - **Allowed formats:** JPEG, PNG, and WebP only, verified by **magic-byte inspection** (and Pillow image decode verification), never by file extension or HTTP `Content-Type` header alone.
-  - **Size & batch limits:** Max **10 MB per file**, max **5 files per upload request**, and **20 uploads/minute per IP** rate limit.
-  - **Concurrency:** SQLite runs in **WAL (Write-Ahead Logging) mode** with a short busy timeout, files are written atomically using UUID filenames (`.tmp` -> rename), and the in-memory slideshow queue is protected by an `asyncio.Lock` so simultaneous uploads from multiple phones never overwrite files or corrupt queue state.
-- **Why this option:** Magic-byte + decode checks block disguised executables/polyglots; UUID filenames block path traversal; WAL + `asyncio.Lock` handles dozens of concurrent mobile uploads cleanly without requiring an external message broker.
+| # | Gap | Choice | Why |
+|---|-----|--------|-----|
+| A13 | Which formats are accepted? | JPG/JPEG, PNG, and WEBP. | Common formats that every browser can display. |
+| A14 | Is the file extension trusted? | No. The file must decode as the image type its extension claims. Corrupt files and "fake" images are rejected. | A renamed text or script file must not reach the display. |
+| A15 | Size and count limits? | 5 MB per photo, 10 photos per visitor. Both configurable. Up to 3 files upload in parallel from one browser. | Keeps storage and display bandwidth predictable. The limit is checked again inside a database lock so concurrent uploads cannot exceed it. |
+| A16 | Oversized pixel dimensions? | Images over 40 megapixels are rejected, and images are resized to a 1920 px longest side. | Stops "decompression bomb" files from exhausting memory. Resizing keeps the display fast. |
+| A17 | HEIC files (iPhone default)? | Not accepted. The visitor page tells them to choose JPG, PNG, or WEBP. | HEIC needs an extra decoder library. Documented as the main usability gap for iPhone users. |
 
-## 6. Deployment & GitHub Pages Compatibility
-- **Gap:** Submission requires a public GitHub repository (and optionally a deployed link / live demo). GitHub Pages only serves static files, whereas a Smart TV + multi-phone upload app requires a backend.
-- **Assumption:**
-  - The primary application runs as a self-contained **FastAPI + SQLite + SSE** server for local/cloud live demos.
-  - A static **GitHub Pages showcase** in `/docs` provides teachers with rendered architecture diagrams, documentation, and a browser-only **Offline Demo Mode** (using `BroadcastChannel` + `IndexedDB` between two browser tabs) so the core UX can also be previewed directly on GitHub Pages.
-- **Why this option:** Teachers can inspect both the production-ready full-stack server and an interactive preview directly from the GitHub repository/Pages link.
+## Display behaviour
+
+| # | Gap | Choice | Why |
+|---|-----|--------|-----|
+| A18 | How long does each photo show? | 8 seconds (`SLIDE_SECONDS`). | Long enough to read a caption, short enough to keep the wall lively. |
+| A19 | What does "as soon as an upload completes, the photo plays" mean? | The display checks for new photos every 3 seconds. A new photo interrupts the current slide and plays immediately. | Polling is simpler and more reliable on a smart TV browser than a live socket. The worst-case delay is about 3 seconds plus the image load. |
+| A20 | How do returning visitors' previous photos play? | When a visitor checks in again, or uploads, all of their photos are moved to the front of the queue, after any brand-new uploads. | Matches the brief. Their earlier photos appear when they are present, without stopping the wall. |
+| A21 | What plays when there are no photos? | An empty-state message with the public URL. | A helpful prompt for the first visitor. |
+| A22 | What if a file is missing or broken? | It is skipped, so the wall keeps moving. | A single bad file must not freeze a public screen. |
+
+## Operations and security
+
+| # | Gap | Choice | Why |
+|---|-----|--------|-----|
+| A23 | Who manages the wall? | One admin with a shared password (`ADMIN_PASSWORD`). Sign-in is session-based. Failed attempts are slowed by a 1-second delay. | A single operator is the realistic case for a venue. No account system is needed. |
+| A24 | Brute-force protection? | Only the 1-second delay. No lockout. | Enough for a low-value password on a small event. A stronger password is required, and the README says so. |
+| A25 | Cookies | HttpOnly, SameSite=Lax, and Secure when `COOKIE_SECURE=true`. | Stops page scripts reading the token and blocks most cross-site request forgery. |
+| A26 | Several uploads at once | Handled per request. SQLite runs in WAL mode with a busy timeout. Limit checks run inside `BEGIN IMMEDIATE`. Failed writes delete their file. | Proven by the concurrency test, which fires 8 uploads at once and expects exactly 3 to succeed with no orphan files. |
+| A27 | Scale | One server process with one SQLite file, which suits one venue or event. | The brief describes a single display. Moving to multiple servers would need PostgreSQL and shared file storage, noted in ARCHITECTURE.md. |
+| A28 | Timestamps | Stored in UTC, ISO 8601. | Avoids time-zone bugs across devices. |
+| A29 | Name validation | 1 to 40 characters after trimming. No profanity filter. | Keeps the display readable. A filter would be a future addition, and the admin can remove any photo. |

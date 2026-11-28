@@ -1,41 +1,64 @@
-# AI Interaction Log (`AI_LOG.md`)
+# AI Log
 
-This log records key prompts, architectural decisions, and concrete cases where AI-generated output was flawed, how those mistakes were caught during code review/testing, and how they were fixed.
+This log records the key interactions in building this app, including the places where the AI made mistakes and how they were caught.
 
----
+> **Before submitting:** Check each entry against your own chat history and add anything you asked or changed yourself. The log must describe what your group actually did. Remove any entry you cannot explain in the viva.
 
-## 1. Phase 1 — Scoping & Requirement Gap Analysis
-- **Prompt Summary:** *"Analyze Assignment 1 requirements, identify ambiguities (returning visitor identification, privacy/consent, concurrent uploads), and document choices in ASSUMPTIONS.md and ARCHITECTURE.md before writing code."*
-- **Outcome:** Produced `ASSUMPTIONS.md`, `ARCHITECTURE.md` with Mermaid diagrams, `.env.example`, and `.gitignore`.
+## 1. Project brief and design decisions
 
-## 2. Phase 2 — Security Mistake #1: Trusting `UploadFile.content_type` & Losing Portrait Orientation
-- **What the AI Initially Suggested:** Validating uploads by checking `file.content_type in ("image/jpeg", "image/png")` and calling `img.save()` directly to strip EXIF.
-- **How I Noticed It Was Wrong:** During security code review:
-  1. HTTP `Content-Type` and filename extensions are client-controlled and easily spoofed (e.g., uploading an HTML/PHP payload renamed to `.jpg`).
-  2. Stripping EXIF via `img.save()` without first calling `ImageOps.exif_transpose(img)` causes portrait smartphone photos (which rely on the EXIF `Orientation` tag) to render sideways on the Smart TV.
-- **How I Fixed It:** Implemented `detect_magic_mime()` to inspect actual file header magic bytes (`\xff\xd8\xff`, `\x89PNG\r\n\x1a\n`, `RIFF....WEBP`), followed by `Image.verify()`, `ImageOps.exif_transpose(img)`, and clean pixel re-encoding in `app/security.py`. Verified with `test_02_magic_bytes_rejects_spoofed_file` and `test_03_exif_metadata_stripped_on_save`.
+- **Prompt (summary):** Build a visitor photo slideshow from the assignment brief. Make sure every requirement is covered: name and photos, slideshow on upload, returning visitors, privacy, file validation, size limits, and simultaneous uploads.
+- **AI output:** A Flask app with SQLite, Pillow validation, and a polling display.
+- **Decision:** Choose polling over WebSockets. Polling is simpler on smart TV browsers and is fast enough for a 3-second worst case. Recorded in ASSUMPTIONS A19.
 
-## 3. Phase 2 — Concurrency Mistake #2: SQLite `database is locked` Under Simultaneous Uploads
-- **What the AI Initially Suggested:** Opening default SQLite connections per request without WAL mode or write serialization.
-- **How I Noticed It Was Wrong:** Under concurrent `POST /api/upload` load (multiple visitors uploading at the exact same moment), default SQLite rollback-journal mode raises `sqlite3.OperationalError: database is locked`.
-- **How I Fixed It:** Enabled `PRAGMA journal_mode=WAL;` and `PRAGMA busy_timeout=5000;` in `app/database.py`, paired with an `asyncio.Lock` (`_db_write_lock`) around write transactions and atomic `.tmp -> os.replace()` file writes in `app/security.py`. Verified with `test_05_concurrent_uploads_no_drops`.
+## 2. Identifying returning visitors
 
-## 4. Phase 3 — Slideshow Queue Starvation Fix
-- **Prompt Summary:** *"Design a scheduler that plays newly uploaded photos immediately while also replaying returning visitors' previous photos without letting one visitor monopolize the TV."*
-- **Decision:** Built `SlideshowScheduler` in `app/scheduler.py` using a priority deque for new uploads and round-robin visitor queues (`Visitor A -> Visitor B -> Visitor A`) capped at `MAX_RETURNING_HISTORY_SLIDES=10` for historical photos.
+- **Prompt (summary):** How should a returning visitor be recognised without accounts?
+- **AI output:** An HttpOnly cookie with a random token. Only its SHA-256 hash is stored.
+- **Check:** Confirmed that the database contains only hashes, and that a visitor cannot delete another visitor's photo (test `test_visitor_cannot_remove_someone_elses_photo`).
 
-## 5. Phase 4 — Security Mistake #3: DOM XSS Risk on Visitor Name Rendering
-- **What the AI Initially Suggested:** Using template literals inside `element.innerHTML = ...` to render the visitor's name and status badge on the Smart TV display.
-- **How I Noticed It Was Wrong:** A visitor entering `<img src=x onerror=alert(1)>` as their name could trigger script execution on the public Smart TV browser if rendered with `innerHTML`.
-- **How I Fixed It:** Replaced all dynamic DOM text rendering in `static/display.html` and `static/upload.html` with `.textContent` and `document.createElement()`, plus server-side control-character stripping in `sanitize_display_name()`.
+## 3. Privacy: stripping metadata
 
-## 6. Phase 5 — Automated Verification & GitHub Pages Showcase
-- **Prompt Summary:** *"Write automated tests covering consent, magic-byte validation, EXIF stripping, returning-visitor isolation, concurrency, and takedown authorization; add a static `/docs` GitHub Pages demo."*
-- **Outcome:** Created `tests/test_app.py` (8/8 passing) and `docs/index.html` for zero-backend GitHub Pages evaluation.
+- **Prompt (summary):** Photos are shown publicly. Make sure no location or camera data leaks.
+- **AI output:** Re-encode every upload with Pillow and do not pass the EXIF data back.
+- **Check:** Ran a script that builds a JPEG with a camera-make tag. The input contains the tag and the cleaned output does not. Turned into test `test_exif_metadata_is_stripped_from_stored_photo`.
 
-## 7. Phase 6 — UI/UX Editorial Museum Gallery & Unslop Audit
-- **Prompt Summary:** *"Audit the Smart TV display and mobile upload UI using UI/UX design systems and an unslop checklist; refine typography, matted photo framing, and add a scannable QR code on the TV."*
-- **What Needed Improvement:** Default system-sans typography and plain image borders lacked visual hierarchy for a 10-foot Smart TV display, and visitors had to type `/upload` manually instead of scanning a QR code. Also avoided external QR API calls that fail during offline/local demos.
-- **How I Fixed It:**
-  - Applied an **Editorial Museum Gallery** palette (`Instrument Serif` + `Plus Jakarta Sans` + `Space Mono`) in `static/css/tokens.css`, matted passe-partout framing + `prefers-reduced-motion`-safe Ken Burns motion in `static/css/display.css`, and clean inline SVG iconography in `static/upload.html`.
-  - Built a zero-dependency pure-JS QR Code SVG generator (`static/js/qr.js`) so the TV display renders a live, scannable QR code pointing to `/upload` both locally and on GitHub Pages.
+## 4. AI was wrong: rotation index replayed a photo
+
+- **What the AI wrote:** The display script played a queued photo (a new upload) straight away, but did not update the rotation position. So the same photo played again when the normal rotation timer fired.
+- **How it was noticed:** Wrote a fake-clock test harness (`tests/js/display_harness.js`) that runs the real `display.js` against a scripted server. The "rotation advances after the slide duration" check failed: the same photo showed twice (B1 to B1).
+- **Fix:** When a queued photo is shown, set the rotation index to that photo's position. The harness then passed all 7 checks.
+
+## 5. AI was wrong: photo limit was ignored in tests
+
+- **What the AI wrote:** `MAX_CONTENT_LENGTH` was calculated once when the config class loaded. Test overrides of `MAX_UPLOAD_MB` therefore did not change the request limit.
+- **How it was noticed:** Reviewing `config.py` against the test fixture before running the suite.
+- **Fix:** `create_app` recalculates `MAX_CONTENT_LENGTH` after applying overrides.
+
+## 6. AI was wrong: returning visitor's photos ordered before new uploads
+
+- **What the AI wrote (first draft):** When a visitor uploaded again, their photos were queued in creation order. So their older photo could play before the new one.
+- **How it was noticed:** Reviewed the queue logic against requirement "as soon as an upload completes, the photo plays."
+- **Fix:** New photos are placed first in the queue, followed by the returning visitor's other photos.
+
+## 7. Concurrency: simultaneous uploads
+
+- **Prompt (summary):** What happens when several people upload at once?
+- **AI output:** Limit checks run inside `BEGIN IMMEDIATE`. A failed insert deletes its file.
+- **Check:** Test `test_simultaneous_uploads_cannot_exceed_the_limit` fires 8 threads at a limit of 3. Result: exactly 3 succeed, 5 get 409, and 3 files remain on disk.
+
+## 8. Error message hard-coded a size
+
+- **What the AI wrote:** The 413 error message said "5 MB", even though the limit is configurable.
+- **How it was noticed:** Read the message while checking the config options.
+- **Fix:** The message now says "Check the size limit and try again."
+
+## 9. Live smoke test
+
+- **Prompt (summary):** Run the app with gunicorn and check the main endpoints.
+- **Result:** Pages return 200. Missing consent returns 400. A fake PNG is rejected. A valid upload appears in `/api/slideshow`. No 500 errors appear in the access log.
+
+## 10. Design choices
+
+- **Prompt (summary):** Give the visitor and display pages a distinct look, not a generic template.
+- **AI output:** Serif headings with a sans body, one cobalt accent, hairline rules, and no all-caps labels. The display is near-black so photos stand out. Reduced motion is respected.
+- **Note:** The UI UX Pro Max skill was not available in this environment. The frontend-design guidance was used instead.

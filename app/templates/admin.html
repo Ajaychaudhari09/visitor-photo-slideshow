@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Moderation · Photo Wall{% endblock %}
+{% block body_class %}visitor admin{% endblock %}
+{% block content %}
+<main class="page wide">
+  {% if not logged_in %}
+    <header class="page-head">
+      <h1>Moderation</h1>
+      <p class="lede">Sign in to review photos on the wall.</p>
+    </header>
+    {% if not enabled %}
+      <p class="error">Admin is disabled. Set ADMIN_PASSWORD in the environment and restart the app.</p>
+    {% else %}
+      <form class="panel narrow" method="post" action="{{ url_for('main.admin_login') }}">
+        <label for="password">Admin password</label>
+        <input id="password" name="password" type="password" required autocomplete="current-password">
+        {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+        <button class="btn primary" type="submit">Sign in</button>
+      </form>
+    {% endif %}
+  {% else %}
+    <header class="row between">
+      <div>
+        <h1>Photos</h1>
+        <p class="lede">Most recent 200. Removing a photo deletes the file and hides it from the display.</p>
+      </div>
+      <form method="post" action="{{ url_for('main.admin_logout') }}">
+        <button class="btn ghost" type="submit">Sign out</button>
+      </form>
+    </header>
+
+    <table class="table">
+      <thead>
+        <tr><th scope="col">Photo</th><th scope="col">Visitor</th><th scope="col">Uploaded (UTC)</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Action</span></th></tr>
+      </thead>
+      <tbody>
+        {% for p in photos %}
+        <tr>
+          <td><img class="thumb" src="{{ url_for('main.media', photo_id=p['id']) }}" alt="Photo from {{ p['name'] }}" loading="lazy"></td>
+          <td>{{ p['name'] }}</td>
+          <td>{{ p['created_at'][:19].replace('T', ' ') }}</td>
+          <td>
+            {% if p['deleted_at'] %}Removed{% elif p['hidden'] %}Hidden{% else %}On the wall{% endif %}
+          </td>
+          <td>
+            {% if not p['deleted_at'] %}
+            <form method="post" action="{{ url_for('main.admin_remove', photo_id=p['id']) }}">
+              <button class="btn danger small" type="submit">Remove</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="hint">No photos yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% endif %}
+</main>
+{% endblock %}
