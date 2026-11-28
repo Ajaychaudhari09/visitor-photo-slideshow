@@ -145,5 +145,35 @@ class VisitorSlideshowTests(unittest.TestCase):
         self.assertEqual(after.status_code, 404)
 
 
+
+    def test_07_file_size_over_10mb_rejected(self):
+        oversized = b"\xff\xd8\xff" + (b"0" * (10 * 1024 * 1024 + 64))
+        res = self.client.post(
+            "/api/upload",
+            data={"name": "BigFileGuest", "consent": "true"},
+            files={"files": ("huge.jpg", oversized, "image/jpeg")},
+        )
+        self.assertEqual(res.status_code, 400)
+        self.assertIn("10 mb", res.json()["detail"].lower())
+
+    def test_08_separate_html_css_js_served(self):
+        for path in [
+            "/upload",
+            "/display",
+            "/static/css/tokens.css",
+            "/static/css/upload.css",
+            "/static/css/display.css",
+            "/static/js/upload.js",
+            "/static/js/display.js",
+        ]:
+            res = self.client.get(path)
+            self.assertEqual(res.status_code, 200, f"Failed to serve {path}")
+
+        for html_file in ["static/upload.html", "static/display.html", "docs/index.html"]:
+            content = Path(html_file).read_text(encoding="utf-8").lower()
+            self.assertNotIn("<style", content, f"Inline <style> found in {html_file}")
+            self.assertNotIn("<script>", content, f"Inline <script> found in {html_file}")
+
+
 if __name__ == "__main__":
     unittest.main()
