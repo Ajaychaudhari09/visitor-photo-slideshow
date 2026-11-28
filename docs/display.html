@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Visitor Photo Slideshow — Smart TV Display</title>
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/display.css" />
+</head>
+<body>
+  <main class="stage" aria-live="polite">
+    <div class="status-pill" role="status">
+      <span id="statusDot" class="status-dot"></span>
+      <span id="statusText">LIVE</span>
+      <span aria-hidden="true">•</span>
+      <span id="counterText">0 photos</span>
+    </div>
+
+    <section id="idleCard" class="idle-card">
+      <div class="idle-label">Visitor Photo Slideshow</div>
+      <h1>Share a photo on the display</h1>
+      <p>Open the upload page, enter your name, confirm public display consent, and upload photos up to 10 MB to play immediately.</p>
+      <a class="cta-btn" href="/upload" data-upload-link>Open Visitor Upload</a>
+    </section>
+
+    <div id="slideFrame" class="slide-frame hidden">
+      <img id="slideImg" class="slide-img" alt="Visitor shared photo" />
+    </div>
+
+    <div class="hud-bottom">
+      <div id="attribution" class="attribution hidden">
+        <div id="avatar" class="avatar" aria-hidden="true">V</div>
+        <div class="meta">
+          <div id="visitorName" class="visitor-name">Visitor</div>
+          <div class="visitor-sub">
+            <span id="slideBadge" class="tag-chip">Live Upload</span>
+            <span id="uploadTime">Just now</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="upload-dock">
+        <div class="upload-dock-text">
+          <strong>Add Your Photos (Max 10 MB)</strong>
+          <span id="uploadUrlHint">/upload</span>
+        </div>
+        <a class="upload-link-btn" href="/upload" data-upload-link>Upload</a>
+      </div>
+    </div>
+
+    <div class="progress-track">
+      <div id="progressFill" class="progress-fill"></div>
+    </div>
+  </main>
+
+  <script src="js/display.js"></script>
+</body>
+</html>

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Visitor Photo Upload</title>
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/upload.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="page-header">
+      <div>
+        <h1>Visitor Photo Upload</h1>
+        <p>Share photos to the Smart TV slideshow</p>
+      </div>
+      <a id="tvLink" class="nav-link" href="/display">View TV Display</a>
+    </header>
+
+    <section class="card" aria-label="How to Upload">
+      <h2 class="card-title">How to Upload</h2>
+      <ol class="steps-list">
+        <li><strong>Enter your name</strong> and an optional <strong>4-digit PIN</strong> (if visiting again, use your saved PIN to replay your previous photos too).</li>
+        <li><strong>Choose 1 to 5 photos</strong> (JPEG, PNG, or WebP, maximum <strong>10 MB</strong> per photo).</li>
+        <li><strong>Confirm public display consent</strong> and tap <strong>Upload &amp; Play Now</strong> — your photos appear on the display immediately.</li>
+      </ol>
+    </section>
+
+    <section class="card" aria-label="Upload Photos">
+      <form id="uploadForm" novalidate>
+        <div class="row-2">
+          <div class="form-group">
+            <label for="visitorName">Your Name</label>
+            <input id="visitorName" name="name" type="text" maxlength="60" placeholder="e.g. Maya Patel" required />
+          </div>
+          <div class="form-group">
+            <label for="visitorPin">4-Digit PIN</label>
+            <input id="visitorPin" name="pin" type="text" inputmode="numeric" pattern="\d{4}" maxlength="4" placeholder="Auto if blank" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="fileInput">Select Photos (JPEG, PNG, WebP • Max 10 MB each)</label>
+          <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Choose or drop photos">
+            <strong>Click to choose photos or drag and drop</strong>
+            <span class="hint">EXIF and GPS location metadata are stripped automatically before saving.</span>
+          </div>
+          <input id="fileInput" type="file" accept="image/jpeg,image/png,image/webp" multiple class="hidden" />
+          <div id="previews" class="previews"></div>
+        </div>
+
+        <label class="consent-box" for="consentCheck">
+          <input id="consentCheck" type="checkbox" />
+          <span>
+            <strong>Public Display Consent:</strong> I confirm I have permission to share these photos and consent to their public display on the venue slideshow.
+          </span>
+        </label>
+
+        <button id="submitBtn" class="btn-primary" type="submit">Upload &amp; Play Now</button>
+        <div id="feedback" class="hidden" role="status"></div>
+      </form>
+    </section>
+
+    <section class="card" aria-label="Manage Previous Photos">
+      <div class="manage-header">
+        <div>
+          <h2 class="card-title" style="margin-bottom:0.2rem;">Manage Your Photos</h2>
+          <p class="hint">Enter your Name and 4-digit PIN above to view or remove your photos.</p>
+        </div>
+        <button id="loadMineBtn" class="btn-secondary" type="button">Load My Photos</button>
+      </div>
+      <div id="manageFeedback" class="hidden" role="status"></div>
+      <div id="manageGrid" class="manage-grid"></div>
+    </section>
+  </div>
+
+  <script src="js/upload.js"></script>
+</body>
+</html>

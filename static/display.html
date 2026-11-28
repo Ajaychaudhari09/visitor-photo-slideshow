@@ -3,336 +3,24 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Visitor Photo Slideshow — Live Display</title>
-  <style>
-    :root {
-      --bg: #09090b;
-      --surface: rgba(24, 24, 27, 0.72);
-      --border: rgba(255, 255, 255, 0.12);
-      --text: #fafafa;
-      --muted: #a1a1aa;
-      --accent: #f59e0b;
-      --accent-soft: rgba(245, 158, 11, 0.16);
-      --live: #22c55e;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    html, body {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    .stage {
-      position: relative;
-      width: 100vw;
-      height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-    }
-
-    /* Ambient blurred backdrop so portrait & landscape photos both look editorial */
-    .backdrop {
-      position: absolute;
-      inset: -10%;
-      background-size: cover;
-      background-position: center;
-      filter: blur(56px) saturate(1.35) brightness(0.45);
-      transform: scale(1.1);
-      transition: background-image 0.9s ease, opacity 0.9s ease;
-      z-index: 1;
-    }
-
-    .vignette {
-      position: absolute;
-      inset: 0;
-      background: radial-gradient(circle at center, transparent 45%, rgba(9, 9, 11, 0.75) 100%);
-      z-index: 2;
-      pointer-events: none;
-    }
-
-    .slide-frame {
-      position: relative;
-      z-index: 3;
-      width: 100%;
-      height: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 3.5vh 4vw 12vh;
-    }
-
-    .slide-img {
-      max-width: 100%;
-      max-height: 100%;
-      object-fit: contain;
-      border-radius: 18px;
-      box-shadow: 0 32px 90px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.08);
-      opacity: 0;
-      transform: scale(1.015);
-      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 8s linear;
-    }
-
-    .slide-img.visible {
-      opacity: 1;
-      transform: scale(1);
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .slide-img { transition: opacity 0.2s ease; transform: none !important; }
-    }
-
-    /* Idle state when no photos exist yet */
-    .idle-card {
-      position: relative;
-      z-index: 4;
-      text-align: center;
-      max-width: 680px;
-      padding: 3rem 3.5rem;
-      background: var(--surface);
-      backdrop-filter: blur(24px);
-      border: 1px solid var(--border);
-      border-radius: 28px;
-      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.6);
-    }
-
-    .idle-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.5rem;
-      padding: 0.4rem 0.9rem;
-      border-radius: 999px;
-      background: var(--accent-soft);
-      color: var(--accent);
-      font-size: 0.9rem;
-      font-weight: 600;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      margin-bottom: 1.25rem;
-    }
-
-    .idle-card h1 {
-      font-size: clamp(2rem, 4vw, 3.25rem);
-      font-weight: 700;
-      letter-spacing: -0.03em;
-      line-height: 1.1;
-      margin-bottom: 1rem;
-    }
-
-    .idle-card p {
-      font-size: clamp(1.05rem, 1.8vw, 1.35rem);
-      color: var(--muted);
-      line-height: 1.5;
-      margin-bottom: 1.75rem;
-    }
-
-    .cta-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.6rem;
-      padding: 0.9rem 1.6rem;
-      border-radius: 14px;
-      background: var(--accent);
-      color: #09090b;
-      font-weight: 700;
-      font-size: 1.05rem;
-      text-decoration: none;
-    }
-
-    /* Top-right status pill */
-    .status-pill {
-      position: fixed;
-      top: 24px;
-      right: 28px;
-      z-index: 10;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.65rem;
-      padding: 0.55rem 1rem;
-      background: var(--surface);
-      backdrop-filter: blur(18px);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      color: var(--text);
-    }
-
-    .dot {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background: var(--live);
-      box-shadow: 0 0 12px var(--live);
-    }
-
-    .dot.offline {
-      background: var(--accent);
-      box-shadow: 0 0 12px var(--accent);
-    }
-
-    /* Bottom-left 10-foot visitor attribution */
-    .hud-bottom {
-      position: fixed;
-      left: 28px;
-      right: 28px;
-      bottom: 24px;
-      z-index: 10;
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 1.5rem;
-      pointer-events: none;
-    }
-
-    .attribution {
-      display: flex;
-      align-items: center;
-      gap: 1rem;
-      padding: 0.85rem 1.25rem;
-      background: var(--surface);
-      backdrop-filter: blur(22px);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      min-width: 280px;
-      max-width: 560px;
-      pointer-events: auto;
-    }
-
-    .avatar {
-      width: 48px;
-      height: 48px;
-      border-radius: 14px;
-      background: linear-gradient(135deg, #f59e0b, #ea580c);
-      color: #09090b;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.35rem;
-      font-weight: 800;
-      flex-shrink: 0;
-    }
-
-    .meta {
-      display: flex;
-      flex-direction: column;
-      gap: 0.25rem;
-      min-width: 0;
-    }
-
-    .visitor-name {
-      font-size: 1.35rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .visitor-sub {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      font-size: 0.9rem;
-      color: var(--muted);
-    }
-
-    .tag-chip {
-      padding: 0.15rem 0.55rem;
-      border-radius: 6px;
-      font-size: 0.78rem;
-      font-weight: 700;
-      letter-spacing: 0.03em;
-      text-transform: uppercase;
-      background: var(--accent-soft);
-      color: var(--accent);
-    }
-
-    /* Bottom-right Upload Callout */
-    .upload-dock {
-      display: flex;
-      align-items: center;
-      gap: 1rem;
-      padding: 0.85rem 1.2rem;
-      background: var(--surface);
-      backdrop-filter: blur(22px);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      pointer-events: auto;
-    }
-
-    .upload-dock-text {
-      display: flex;
-      flex-direction: column;
-      gap: 0.15rem;
-      text-align: right;
-    }
-
-    .upload-dock-text strong {
-      font-size: 1rem;
-      font-weight: 700;
-    }
-
-    .upload-dock-text span {
-      font-size: 0.85rem;
-      color: var(--muted);
-    }
-
-    .upload-link-btn {
-      padding: 0.65rem 1.15rem;
-      border-radius: 12px;
-      background: var(--accent);
-      color: #09090b;
-      font-weight: 700;
-      font-size: 0.95rem;
-      text-decoration: none;
-      white-space: nowrap;
-    }
-
-    /* Slide progress bar */
-    .progress-track {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      height: 4px;
-      background: rgba(255, 255, 255, 0.08);
-      z-index: 20;
-    }
-
-    .progress-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, #f59e0b, #fbbf24);
-    }
-
-    .hidden { display: none !important; }
-  </style>
+  <title>Visitor Photo Slideshow — Smart TV Display</title>
+  <link rel="stylesheet" href="/static/css/tokens.css" />
+  <link rel="stylesheet" href="/static/css/display.css" />
 </head>
 <body>
   <main class="stage" aria-live="polite">
-    <div id="backdrop" class="backdrop"></div>
-    <div class="vignette"></div>
-
     <div class="status-pill" role="status">
-      <span id="statusDot" class="dot"></span>
+      <span id="statusDot" class="status-dot"></span>
       <span id="statusText">LIVE</span>
       <span aria-hidden="true">•</span>
       <span id="counterText">0 photos</span>
     </div>
 
     <section id="idleCard" class="idle-card">
-      <div class="idle-badge">Live Visitor Gallery</div>
-      <h1>Share a moment on the big screen</h1>
-      <p>Open the upload page on your phone, enter your name, confirm consent, and your photos will appear here immediately.</p>
-      <a class="cta-pill" href="/upload">Open Visitor Upload</a>
+      <div class="idle-label">Visitor Photo Slideshow</div>
+      <h1>Share a photo on the display</h1>
+      <p>Open the upload page, enter your name, confirm public display consent, and upload photos up to 10 MB to play immediately.</p>
+      <a class="cta-btn" href="/upload" data-upload-link>Open Visitor Upload</a>
     </section>
 
     <div id="slideFrame" class="slide-frame hidden">
@@ -345,7 +33,7 @@
         <div class="meta">
           <div id="visitorName" class="visitor-name">Visitor</div>
           <div class="visitor-sub">
-            <span id="slideBadge" class="tag-chip">Now Playing</span>
+            <span id="slideBadge" class="tag-chip">Live Upload</span>
             <span id="uploadTime">Just now</span>
           </div>
         </div>
@@ -353,10 +41,10 @@
 
       <div class="upload-dock">
         <div class="upload-dock-text">
-          <strong>Add Your Photos</strong>
+          <strong>Add Your Photos (Max 10 MB)</strong>
           <span id="uploadUrlHint">/upload</span>
         </div>
-        <a class="upload-link-btn" href="/upload">Upload</a>
+        <a class="upload-link-btn" href="/upload" data-upload-link>Upload</a>
       </div>
     </div>
 
@@ -365,117 +53,6 @@
     </div>
   </main>
 
-  <script>
-    const backdrop = document.getElementById("backdrop");
-    const idleCard = document.getElementById("idleCard");
-    const slideFrame = document.getElementById("slideFrame");
-    const slideImg = document.getElementById("slideImg");
-    const attribution = document.getElementById("attribution");
-    const avatar = document.getElementById("avatar");
-    const visitorNameEl = document.getElementById("visitorName");
-    const slideBadge = document.getElementById("slideBadge");
-    const uploadTimeEl = document.getElementById("uploadTime");
-    const counterText = document.getElementById("counterText");
-    const statusDot = document.getElementById("statusDot");
-    const statusText = document.getElementById("statusText");
-    const progressFill = document.getElementById("progressFill");
-    const uploadUrlHint = document.getElementById("uploadUrlHint");
-
-    uploadUrlHint.textContent = `${window.location.origin}/upload`;
-
-    let activeSlideId = null;
-    let progressTimer = null;
-
-    function formatRelativeTime(isoString) {
-      if (!isoString) return "Just now";
-      const diffSec = Math.max(0, Math.floor((Date.now() - new Date(isoString).getTime()) / 1000));
-      if (diffSec < 60) return "Just now";
-      if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
-      if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
-      return new Date(isoString).toLocaleDateString();
-    }
-
-    function startProgressBar(durationSeconds) {
-      if (progressTimer) cancelAnimationFrame(progressTimer);
-      const start = performance.now();
-      const totalMs = Math.max(1000, durationSeconds * 1000);
-      function tick(now) {
-        const pct = Math.min(100, ((now - start) / totalMs) * 100);
-        progressFill.style.width = `${pct}%`;
-        if (pct < 100) {
-          progressTimer = requestAnimationFrame(tick);
-        }
-      }
-      progressFill.style.width = "0%";
-      progressTimer = requestAnimationFrame(tick);
-    }
-
-    function renderState(state) {
-      const count = state.active_photo_count || 0;
-      const visitors = state.active_visitor_count || 0;
-      counterText.textContent = `${count} photo${count === 1 ? "" : "s"} • ${visitors} guest${visitors === 1 ? "" : "s"}`;
-
-      const slide = state.current_slide;
-      if (!slide) {
-        activeSlideId = null;
-        idleCard.classList.remove("hidden");
-        slideFrame.classList.add("hidden");
-        attribution.classList.add("hidden");
-        backdrop.style.backgroundImage = "none";
-        progressFill.style.width = "0%";
-        return;
-      }
-
-      idleCard.classList.add("hidden");
-      slideFrame.classList.remove("hidden");
-      attribution.classList.remove("hidden");
-
-      // Safe textContent assignment (prevents XSS)
-      const safeName = slide.visitor_name || "Visitor";
-      visitorNameEl.textContent = safeName;
-      avatar.textContent = safeName.trim().charAt(0).toUpperCase() || "V";
-      slideBadge.textContent = slide.is_returning_history ? "Returning Archive" : "Live Upload";
-      uploadTimeEl.textContent = formatRelativeTime(slide.uploaded_at);
-
-      if (activeSlideId !== slide.photo_id) {
-        activeSlideId = slide.photo_id;
-        slideImg.classList.remove("visible");
-        const imgUrl = slide.image_url;
-        const preloader = new Image();
-        preloader.onload = () => {
-          slideImg.src = imgUrl;
-          slideImg.alt = `Photo shared by ${safeName}`;
-          backdrop.style.backgroundImage = `url("${imgUrl}")`;
-          requestAnimationFrame(() => {
-            slideImg.classList.add("visible");
-          });
-        };
-        preloader.src = imgUrl;
-        startProgressBar(state.slide_duration_seconds || 8);
-      }
-    }
-
-    function connectStream() {
-      const es = new EventSource("/api/stream");
-      es.onopen = () => {
-        statusDot.classList.remove("offline");
-        statusText.textContent = "LIVE";
-      };
-      es.addEventListener("state", (e) => renderState(JSON.parse(e.data)));
-      es.addEventListener("slide_change", (e) => renderState(JSON.parse(e.data)));
-      es.addEventListener("photo_removed", (e) => renderState(JSON.parse(e.data)));
-      es.onerror = () => {
-        statusDot.classList.add("offline");
-        statusText.textContent = "RECONNECTING";
-      };
-    }
-
-    // Initial fetch + SSE live updates
-    fetch("/api/slideshow/state")
-      .then((r) => r.json())
-      .then(renderState)
-      .catch(() => {});
-    connectStream();
-  </script>
+  <script src="/static/js/display.js"></script>
 </body>
 </html>

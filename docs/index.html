@@ -3,233 +3,101 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Visitor Photo Slideshow — Interactive GitHub Pages Showcase</title>
-  <style>
-    :root {
-      --bg: #09090b;
-      --surface: #18181b;
-      --border: rgba(255, 255, 255, 0.12);
-      --text: #fafafa;
-      --muted: #a1a1aa;
-      --accent: #f59e0b;
-      --live: #22c55e;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      background: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
-      line-height: 1.6;
-      padding: 2rem 1.25rem 4rem;
-    }
-    .wrap { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 2rem; }
-    .hero {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1.5rem;
-      padding: 2rem;
-      border-radius: 24px;
-      background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(24, 24, 27, 0.9));
-      border: 1px solid var(--border);
-    }
-    .hero h1 { font-size: clamp(1.75rem, 3vw, 2.5rem); letter-spacing: -0.03em; margin-bottom: 0.4rem; }
-    .hero p { color: var(--muted); max-width: 640px; }
-    .pill-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
-    .pill {
-      padding: 0.3rem 0.75rem;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid var(--border);
-      font-size: 0.82rem;
-      font-weight: 600;
-    }
-    .grid-2 { display: grid; grid-template-columns: 420px 1fr; gap: 1.5rem; align-items: start; }
-    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
-    .panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 1.35rem;
-    }
-    .panel h2 { font-size: 1.15rem; margin-bottom: 0.85rem; }
-    label { display: block; font-size: 0.88rem; font-weight: 600; margin-bottom: 0.35rem; }
-    input[type="text"], input[type="file"] {
-      width: 100%;
-      padding: 0.65rem 0.8rem;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: #09090b;
-      color: var(--text);
-      margin-bottom: 0.85rem;
-      font-size: 0.95rem;
-    }
-    .consent { display: flex; gap: 0.6rem; align-items: flex-start; font-size: 0.84rem; color: var(--muted); margin-bottom: 1rem; }
-    .btn {
-      width: 100%;
-      padding: 0.8rem;
-      border: none;
-      border-radius: 10px;
-      background: var(--accent);
-      color: #09090b;
-      font-weight: 800;
-      font-size: 0.95rem;
-      cursor: pointer;
-    }
-    .tv-preview {
-      position: relative;
-      aspect-ratio: 16 / 9;
-      border-radius: 18px;
-      overflow: hidden;
-      background: #000;
-      border: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .tv-preview img { max-width: 100%; max-height: 100%; object-fit: contain; z-index: 2; }
-    .tv-overlay {
-      position: absolute;
-      left: 16px;
-      bottom: 16px;
-      z-index: 3;
-      padding: 0.55rem 0.95rem;
-      border-radius: 12px;
-      background: rgba(9, 9, 11, 0.78);
-      border: 1px solid var(--border);
-      font-size: 0.9rem;
-    }
-    .doc-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.85rem; }
-    .doc-card {
-      padding: 1rem;
-      border-radius: 14px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      text-decoration: none;
-      color: var(--text);
-    }
-    .doc-card strong { display: block; color: var(--accent); margin-bottom: 0.2rem; }
-    .doc-card span { font-size: 0.85rem; color: var(--muted); }
-    .status-msg { margin-top: 0.75rem; font-size: 0.88rem; color: #fde68a; }
-  </style>
+  <title>Visitor Photo Slideshow</title>
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/upload.css" />
+  <link rel="stylesheet" href="css/pages-workspace.css" />
 </head>
 <body>
-  <div class="wrap">
-    <section class="hero">
+  <div class="workspace-shell">
+    <header class="page-header">
       <div>
         <h1>Visitor Photo Slideshow</h1>
-        <p>Live Smart TV slideshow with returning-visitor PIN recognition, magic-byte &amp; EXIF-stripping upload security, and fair round-robin queue scheduling. Try the browser-only interactive preview below.</p>
-        <div class="pill-row">
-          <span class="pill">FastAPI + SQLite WAL</span>
-          <span class="pill">Server-Sent Events (SSE)</span>
-          <span class="pill">EXIF/GPS Stripped</span>
-          <span class="pill">Magic-Byte Validated</span>
+        <p>Upload photos (max 10 MB each) to play immediately on the Smart TV display</p>
+      </div>
+      <div class="header-actions">
+        <a class="nav-link" href="upload.html">Full Upload View</a>
+        <a class="nav-link" href="display.html">Full TV Display</a>
+      </div>
+    </header>
+
+    <div class="workspace-grid">
+      <section aria-label="Visitor Upload">
+        <div class="card" style="margin-bottom: 1.25rem;">
+          <h2 class="card-title">How to Upload</h2>
+          <ol class="steps-list">
+            <li><strong>Enter your name</strong> and optional <strong>4-digit PIN</strong> (reuse your PIN on return visits to replay previous photos).</li>
+            <li><strong>Choose 1 to 5 photos</strong> (JPEG, PNG, or WebP, max <strong>10 MB</strong> per photo).</li>
+            <li><strong>Confirm consent</strong> and click <strong>Upload &amp; Play Now</strong>.</li>
+          </ol>
         </div>
-      </div>
-      <a class="doc-card" style="min-width:220px" href="https://github.com/Ajaychaudhari09/visitor-photo-slideshow">
-        <strong>View GitHub Repository</strong>
-        <span>Source, Tests, Architecture &amp; Tags</span>
-      </a>
-    </section>
 
-    <section class="grid-2">
-      <div class="panel">
-        <h2>Interactive Demo Uploader</h2>
-        <label for="demoName">Visitor Name</label>
-        <input id="demoName" type="text" placeholder="e.g. Alex Rivera" />
-        <label for="demoPin">4-Digit PIN (optional for first visit)</label>
-        <input id="demoPin" type="text" maxlength="4" placeholder="e.g. 1234" />
-        <label for="demoFile">Choose Photo(s)</label>
-        <input id="demoFile" type="file" accept="image/jpeg,image/png,image/webp" multiple />
-        <label class="consent">
-          <input id="demoConsent" type="checkbox" />
-          <span>I confirm permission and consent to public display.</span>
-        </label>
-        <button id="demoBtn" class="btn" type="button">Upload to Demo TV</button>
-        <div id="demoStatus" class="status-msg"></div>
-      </div>
+        <div class="card">
+          <form id="uploadForm" novalidate>
+            <div class="row-2">
+              <div class="form-group">
+                <label for="visitorName">Your Name</label>
+                <input id="visitorName" name="name" type="text" maxlength="60" placeholder="e.g. Maya Patel" required />
+              </div>
+              <div class="form-group">
+                <label for="visitorPin">4-Digit PIN</label>
+                <input id="visitorPin" name="pin" type="text" inputmode="numeric" pattern="\d{4}" maxlength="4" placeholder="Auto if blank" />
+              </div>
+            </div>
 
-      <div class="panel">
-        <h2>Simulated Smart TV Display (8s Rotation)</h2>
-        <div class="tv-preview">
-          <span id="tvEmpty" style="color:#a1a1aa">Upload a photo on the left to start the slideshow</span>
-          <img id="tvImg" alt="Demo slideshow frame" style="display:none" />
-          <div id="tvBadge" class="tv-overlay" style="display:none"></div>
+            <div class="form-group">
+              <label for="fileInput">Select Photos (JPEG, PNG, WebP • Max 10 MB each)</label>
+              <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Choose or drop photos">
+                <strong>Click to choose photos or drag and drop</strong>
+                <span class="hint">Supports JPEG, PNG, and WebP up to 10 MB per file.</span>
+              </div>
+              <input id="fileInput" type="file" accept="image/jpeg,image/png,image/webp" multiple class="hidden" />
+              <div id="previews" class="previews"></div>
+            </div>
+
+            <label class="consent-box" for="consentCheck">
+              <input id="consentCheck" type="checkbox" />
+              <span>
+                <strong>Public Display Consent:</strong> I confirm I have permission to share these photos and consent to their public display on the venue slideshow.
+              </span>
+            </label>
+
+            <button id="submitBtn" class="btn-primary" type="submit">Upload &amp; Play Now</button>
+            <div id="feedback" class="hidden" role="status"></div>
+          </form>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <section class="doc-links">
-      <a class="doc-card" href="https://github.com/Ajaychaudhari09/visitor-photo-slideshow/blob/main/README.md">
-        <strong>README.md</strong>
-        <span>Setup, run commands, and API overview</span>
-      </a>
-      <a class="doc-card" href="https://github.com/Ajaychaudhari09/visitor-photo-slideshow/blob/main/ARCHITECTURE.md">
-        <strong>ARCHITECTURE.md</strong>
-        <span>Stack rationale, data model, Mermaid diagrams</span>
-      </a>
-      <a class="doc-card" href="https://github.com/Ajaychaudhari09/visitor-photo-slideshow/blob/main/ASSUMPTIONS.md">
-        <strong>ASSUMPTIONS.md</strong>
-        <span>All filled requirement gaps &amp; trade-offs</span>
-      </a>
-      <a class="doc-card" href="https://github.com/Ajaychaudhari09/visitor-photo-slideshow/blob/main/AI_LOG.md">
-        <strong>AI_LOG.md</strong>
-        <span>Key prompts, caught AI mistakes, and fixes</span>
-      </a>
-    </section>
+      <section class="tv-panel" aria-label="Smart TV Display Preview">
+        <div class="tv-panel-header">
+          <strong>Smart TV Display</strong>
+          <span id="tvCounter" class="hint" style="color: #9ca3af;">0 photos</span>
+        </div>
+        <div class="tv-stage">
+          <p id="tvEmpty" class="tv-empty">Upload a photo on the left to start the slideshow.</p>
+          <img id="tvImg" class="tv-img hidden" alt="Live slideshow photo" />
+          <div id="tvAttribution" class="tv-attribution hidden">
+            <strong id="tvVisitorName">Visitor</strong>
+            <span id="tvSlideType">Live Upload</span>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top: 1.25rem;">
+          <div class="manage-header">
+            <div>
+              <h2 class="card-title" style="margin-bottom: 0.2rem;">Manage Your Photos</h2>
+              <p class="hint">Enter your Name and 4-digit PIN to view or remove your photos.</p>
+            </div>
+            <button id="loadMineBtn" class="btn-secondary" type="button">Load My Photos</button>
+          </div>
+          <div id="manageFeedback" class="hidden" role="status"></div>
+          <div id="manageGrid" class="manage-grid"></div>
+        </div>
+      </section>
+    </div>
   </div>
 
-  <script>
-    const queue = [];
-    let idx = 0;
-    let timer = null;
-    const tvEmpty = document.getElementById("tvEmpty");
-    const tvImg = document.getElementById("tvImg");
-    const tvBadge = document.getElementById("tvBadge");
-    const demoStatus = document.getElementById("demoStatus");
-
-    function showSlide(item) {
-      tvEmpty.style.display = "none";
-      tvImg.style.display = "block";
-      tvBadge.style.display = "block";
-      tvImg.src = item.url;
-      tvBadge.textContent = `${item.name} • ${item.returning ? "Returning Archive" : "Live Upload"}`;
-    }
-
-    function startRotation() {
-      if (timer) clearInterval(timer);
-      timer = setInterval(() => {
-        if (!queue.length) return;
-        idx = (idx + 1) % queue.length;
-        showSlide(queue[idx]);
-      }, 8000);
-    }
-
-    document.getElementById("demoBtn").addEventListener("click", () => {
-      const name = document.getElementById("demoName").value.trim();
-      const pin = document.getElementById("demoPin").value.trim() || String(Math.floor(1000 + Math.random() * 9000));
-      const files = Array.from(document.getElementById("demoFile").files);
-      const consent = document.getElementById("demoConsent").checked;
-
-      if (!name) return (demoStatus.textContent = "Please enter your name.");
-      if (!files.length) return (demoStatus.textContent = "Please select at least one image.");
-      if (!consent) return (demoStatus.textContent = "Consent checkbox is required.");
-
-      document.getElementById("demoPin").value = pin;
-      const key = `${name.toLowerCase()}::${pin}`;
-      const prior = queue.filter((q) => q.key === key);
-      prior.forEach((p) => (p.returning = true));
-
-      const added = files.map((f) => ({ key, name, url: URL.createObjectURL(f), returning: false }));
-      queue.unshift(...added);
-      idx = 0;
-      showSlide(queue[0]);
-      startRotation();
-      demoStatus.textContent = prior.length
-        ? `Welcome back, ${name} (PIN ${pin})! Playing new + ${prior.length} previous photo(s).`
-        : `Uploaded ${added.length} photo(s) for ${name}. Assigned demo PIN: ${pin}`;
-    });
-  </script>
+  <script src="js/upload.js"></script>
+  <script src="js/pages-preview.js"></script>
 </body>
 </html>
