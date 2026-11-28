@@ -1,0 +1,24 @@
+language: "en-US"
+reviews:
+  profile: "assertive"
+  request_changes_workflow: true
+  high_level_summary: true
+  poem: false
+  review_status: true
+  auto_review:
+    enabled: true
+    drafts: false
+  path_instructions:
+    - path: "app/**/*.py"
+      instructions: |
+        Enforce strict security checks:
+        - Validate uploaded files by magic bytes and Pillow decode, never filename or Content-Type.
+        - Ensure EXIF/GPS metadata is stripped before saving images.
+        - Check for path traversal, SQL injection (parameterized queries only), and race conditions on concurrent uploads.
+        - Verify consent is explicitly checked before persisting or displaying any visitor photo.
+    - path: "static/**/*"
+      instructions: |
+        Check for DOM XSS (no unsafe innerHTML with user-supplied visitor names), accessibility (4.5:1 contrast, aria-labels, keyboard navigation), and responsive mobile/TV layouts.
+    - path: "tests/**/*.py"
+      instructions: |
+        Verify tests cover security boundaries (magic bytes, EXIF stripping, consent gate, PIN isolation) and concurrent upload safety.
