@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import List, Optional
 
-from fastapi import FastAPI, File, Form, HTTPException, Query, Request, UploadFile
+from fastapi import FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -27,6 +27,7 @@ from app.security import (
 STATIC_DIR = BASE_DIR / "static"
 scheduler = SlideshowScheduler(slide_duration_seconds=settings.slide_duration_seconds)
 rate_limiter = SlidingWindowRateLimiter(max_requests=settings.upload_rate_limit_per_minute, window_seconds=60)
+pin_rate_limiter = SlidingWindowRateLimiter(max_requests=15, window_seconds=60)
 _db_write_lock = asyncio.Lock()
 
 
@@ -63,32 +64,37 @@ async def _slideshow_loop() -> None:
         await scheduler.advance_tick()
 
 
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    init_db(settings.database_path)
+    settings.upload_dir.mkdir(parents=True, exist_ok=True)
+    await scheduler.bootstrap_from_db(_load_initial_slides())
+    ticker_task = asyncio.create_task(_slideshow_loop())
+    try:
+        yield
+    finally:
+        ticker_task.cancel()
+        try:
+            await ticker_task
+        except asyncio.CancelledError:
+            pass
+
+
 app = FastAPI(
     title="Visitor Photo Slideshow",
     description="Real-time Smart TV visitor photo slideshow with returning-visitor recognition and privacy-first uploads.",
     version="1.0.0",
+    lifespan=lifespan,
 )
 
-_ticker_task: Optional[asyncio.Task] = None
 
-
-@app.on_event("startup")
-async def on_startup() -> None:
-    global _ticker_task
-    init_db(settings.database_path)
-    settings.upload_dir.mkdir(parents=True, exist_ok=True)
-    await scheduler.bootstrap_from_db(_load_initial_slides())
-    _ticker_task = asyncio.create_task(_slideshow_loop())
-
-
-@app.on_event("shutdown")
-async def on_shutdown() -> None:
-    if _ticker_task is not None:
-        _ticker_task.cancel()
-        try:
-            await _ticker_task
-        except asyncio.CancelledError:
-            pass
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    return response
 
 if STATIC_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
@@ -117,6 +123,12 @@ async def health() -> JSONResponse:
 
 @app.get("/api/slideshow/state")
 async def slideshow_state() -> JSONResponse:
+    return JSONResponse(await scheduler.get_state())
+
+
+@app.post("/api/slideshow/next")
+async def slideshow_next() -> JSONResponse:
+    await scheduler.advance_tick()
     return JSONResponse(await scheduler.get_state())
 
 
@@ -306,12 +318,19 @@ async def upload_photos(
 
 @app.get("/api/visitor/photos")
 async def list_visitor_photos(
+    request: Request,
     name: str = Query(...),
-    pin: str = Query(...),
+    pin: Optional[str] = Query(None),
+    x_visitor_pin: Optional[str] = Header(None, alias="X-Visitor-Pin"),
 ) -> JSONResponse:
+    client_ip = request.client.host if request.client else "unknown"
+    if not pin_rate_limiter.allow(f"list:{client_ip}"):
+        raise HTTPException(status_code=429, detail="Too many PIN attempts. Please wait a minute.")
+
+    raw_pin = x_visitor_pin if x_visitor_pin is not None else pin
     try:
         _, normalized_name = sanitize_display_name(name)
-        resolved_pin, generated = normalize_or_generate_pin(pin)
+        resolved_pin, generated = normalize_or_generate_pin(raw_pin)
         if generated:
             raise SecurityValidationError("PIN is required.")
     except SecurityValidationError as exc:
@@ -355,13 +374,20 @@ async def list_visitor_photos(
 
 @app.delete("/api/photos/{photo_id}")
 async def delete_photo(
+    request: Request,
     photo_id: str,
     name: str = Query(...),
-    pin: str = Query(...),
+    pin: Optional[str] = Query(None),
+    x_visitor_pin: Optional[str] = Header(None, alias="X-Visitor-Pin"),
 ) -> JSONResponse:
+    client_ip = request.client.host if request.client else "unknown"
+    if not pin_rate_limiter.allow(f"del:{client_ip}"):
+        raise HTTPException(status_code=429, detail="Too many PIN attempts. Please wait a minute.")
+
+    raw_pin = x_visitor_pin if x_visitor_pin is not None else pin
     try:
         _, normalized_name = sanitize_display_name(name)
-        resolved_pin, generated = normalize_or_generate_pin(pin)
+        resolved_pin, generated = normalize_or_generate_pin(raw_pin)
         if generated:
             raise SecurityValidationError("PIN is required.")
     except SecurityValidationError as exc:

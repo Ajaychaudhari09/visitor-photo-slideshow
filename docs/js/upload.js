@@ -262,7 +262,9 @@ async function loadMyPhotos() {
     const hasApi = await detectBackend();
     let photos = [];
     if (hasApi) {
-      const res = await fetch(`/api/visitor/photos?name=${encodeURIComponent(name)}&pin=${encodeURIComponent(pin)}`);
+      const res = await fetch(`/api/visitor/photos?name=${encodeURIComponent(name)}`, {
+        headers: { "X-Visitor-Pin": pin },
+      });
       const data = await res.json();
       if (!res.ok) throw new Error(data.detail || "Could not load photos.");
       photos = data.photos;
@@ -289,8 +291,8 @@ async function loadMyPhotos() {
       btn.addEventListener("click", async () => {
         if (hasApi) {
           const delRes = await fetch(
-            `/api/photos/${encodeURIComponent(p.photo_id)}?name=${encodeURIComponent(name)}&pin=${encodeURIComponent(pin)}`,
-            { method: "DELETE" }
+            `/api/photos/${encodeURIComponent(p.photo_id)}?name=${encodeURIComponent(name)}`,
+            { method: "DELETE", headers: { "X-Visitor-Pin": pin } }
           );
           if (!delRes.ok) return;
         } else {
